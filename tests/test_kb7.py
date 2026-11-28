@@ -209,6 +209,19 @@ class Layers(unittest.TestCase):
         self.assertEqual(kb.layer(0, "fn").entries[matrix_index("J")], (usage("K"), KIND_KEY))
 
 
+class KeyLeds(unittest.TestCase):
+    def test_key_leds_cover_us_layout(self):
+        from kb7.lighting import BUTTON_LEDS, KEY_LEDS, LED_POSITIONS, LIGHTBAR_LEDS, key_led
+        self.assertEqual(len(KEY_LEDS), 85)
+        self.assertEqual(len(set(KEY_LEDS.values())), 85)
+        self.assertEqual(key_led("Esc"), (0, 0))
+        iso = {"\\(ISO)", "#(ISO)", "Intl1", "Intl2", "Intl3", "Intl4", "Intl5"}
+        from kb7.keys import FACTORY_LAYOUT, USAGE_NAMES
+        us = {KEY_LEDS[i] for i, u in enumerate(FACTORY_LAYOUT) if USAGE_NAMES[u] not in iso}
+        rest = set(BUTTON_LEDS.values()) | set(LIGHTBAR_LEDS)
+        self.assertEqual(us | rest, set(LED_POSITIONS))
+
+
 class Catalog(unittest.TestCase):
     # Swarm II placing Steam, eight CS2 tiles and three Streamlabs tiles (capture 12)
     CAPTURED = [

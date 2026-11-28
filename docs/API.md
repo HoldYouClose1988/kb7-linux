@@ -149,6 +149,12 @@ kb.push_mixer([("SystemVolume", 80), ("Firefox", 100)])   # live volume-mixer en
 
 ## Live lighting
 
+`kb7.lighting.key_led("W")` gives the LED grid position of a key (`KEY_LEDS` maps every
+matrix index), `BUTTON_LEDS` the six buttons above the keys and `LIGHTBAR_LEDS` the
+light bar. Use them with `Frame.set()` for live colours, or with
+`kb.set_backlight(p, "custom", colors=frame)` for per-key onboard colours.
+
+
 ```python
 kb.solid_color((0, 0, 255))                    # all LEDs blue (one frame)
 kb.solid_color((255, 0, 0), seconds=5)         # stream for 5 s (for animations)

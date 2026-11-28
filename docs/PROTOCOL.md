@@ -429,6 +429,16 @@ the background upload (6.6) and live widget values (6.5).
 
 The onboard lighting modes in report 0x11 (section 7.6) are a separate mechanism.
 
+### 8.1 Which LED is which key
+
+Swarm II ships tables that give every key an id and every id a red-byte offset in
+the 360-byte frame (`offset // 48` = row, `offset % 48` = column). Combined with its
+matrix-index list (three typos fixed: F4, F6 and `'`), this gives `KEY_LEDS` in
+`kb7/lighting.py`. All 78 US keys land on lit grid positions and the 7 ISO/Intl
+keys on unlit ones; the remaining 16 LEDs are the six buttons above the keys
+(row 5, columns 5-10: previous, next, game mode, profile, mic mute, light off) and
+the 10-LED light bar (row 6). The same grid is used by the onboard report 0x11.
+
 ## 9. Input events on the control interface (decoded)
 
 | Report | Content |
