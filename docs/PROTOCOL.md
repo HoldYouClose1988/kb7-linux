@@ -240,6 +240,10 @@ and the three Streamlabs tiles.
 | Discord | `36` | Join/Leave Voice 1, Mute Mic 2, Mute Audio 3, Push To Talk 4, Switch Channels 8 |
 | PC functions | `05` | remap 0, hotkey 1, macro 2, file 3, folder 4, website 5, app 6 |
 
+Tapping a placed third-party tile sends report `0x33` tile events
+(`33 01 <cell> <cell> 00 00 01 <1 down / 0 up>`), the same as a remapped cell;
+the keyboard does nothing else by itself (tested: OBS Record on cell 9).
+
 Not found yet: Discord launcher, CS2 Headshot / Weapons / Armour Display, OBS
 Share Screen. The CS2 ids are not app id − 3100 (Health is 3, not 4).
 

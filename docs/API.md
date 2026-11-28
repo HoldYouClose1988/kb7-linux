@@ -189,8 +189,9 @@ obs-websocket, Streamlabs, Discord). This driver only talks to the keyboard, so 
 Linux your program reads the app and pushes the values. The tile ids for Steam,
 eight CS2 tiles and the three Streamlabs tiles were checked against a Swarm II
 capture; the rest come from Swarm II's table and have not been placed from Linux
-yet. What the keyboard sends back when a third-party tile is tapped is not decoded
-yet; watch `kb.events()`. `kb7.catalog.CS2_WEAPONS` is Swarm II's icon order for
+yet. Tapping a third-party tile sends the same tile event as a remapped cell
+(`kind == "tile"`, with the cell and down/up), so your program decides what the tap
+does (tested from Linux on an OBS Record tile; its status value 0/1 switched the icon). `kb7.catalog.CS2_WEAPONS` is Swarm II's icon order for
 the Equipped tile (unverified).
 
 Tiles use 1x1, 2x1 or 3x1 slots on the 3-wide grid; nothing larger exists. For
