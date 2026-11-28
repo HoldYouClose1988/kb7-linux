@@ -169,6 +169,7 @@ def main(argv=None) -> int:
                 for ev in kb.events():
                     detail = ev.pressed if ev.kind in ("consumer", "system") else (
                         f"cell {ev.cell} {'down' if ev.is_down else 'up'}" if ev.kind == "tile" else
+                        f"row {ev.row} volume {ev.volume}" if ev.kind == "mixer" else
                         f"step {ev.step:+d}" if ev.kind == "dial" else
                         f"mods={ev.modifiers} usages={[hex(u) for u in ev.usages]}" if ev.kind == "keys" else
                         (f"key {ev.key} {'down' if ev.value[0] else 'up'}" if ev.key else

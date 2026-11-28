@@ -233,6 +233,10 @@ as `(background_rgb565, thumbnail_rgb565_a8)`; see `kb7.images`.
 
 ## Events
 
+Volume-mixer sliders arrive as `kind == "mixer"` events with `row` (entry index of the
+last `push_mixer()` list) and `volume` (0-100).
+
+
 ```python
 for ev in kb.events():
     if ev.kind == "consumer":   print(ev.pressed)          # ["volume_up"]

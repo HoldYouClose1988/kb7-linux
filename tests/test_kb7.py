@@ -222,6 +222,15 @@ class KeyLeds(unittest.TestCase):
         self.assertEqual(us | rest, set(LED_POSITIONS))
 
 
+class MixerEvents(unittest.TestCase):
+    def test_mixer_slider_and_tile(self):
+        from kb7.events import decode
+        e = decode(bytes.fromhex("330000060000033c00000000"))
+        self.assertEqual((e.kind, e.row, e.volume), ("mixer", 0, 0x3C))
+        t = decode(bytes.fromhex("3301090900000100000000"))
+        self.assertEqual((t.kind, t.cell, t.is_down), ("tile", 9, False))
+
+
 class Session(unittest.TestCase):
     def test_start_session_waits_for_confirmation(self):
         t = FakeTransport(globals_={0x09: FIX["09"]})
