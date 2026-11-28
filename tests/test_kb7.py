@@ -216,10 +216,12 @@ class DeviceWithFake(unittest.TestCase):
 
     def test_factory_reset_restores_changed_block(self):
         self.fake.globals[0x24] = FIX["24act"]
+        self.fake.blocks[(0, 0xB8)] = FIX["25swap"]
         written = self.kb.factory_reset(profiles=[0])
         self.assertIn("p0_b8", written)            # the swapped layout goes back
         self.assertIn("global_24", written)
-        self.assertEqual(self.fake.globals.get(0x24, FIX["24"])[2], 0x0c)
+        self.assertEqual(self.fake.globals[0x24][2], 0x0C)
+        self.assertEqual(self.fake.blocks[(0, 0xB8)], FIX["25"])
 
     def test_restore_writes_only_changes(self):
         backup = {"p0_b8": FIX["25swap"].hex(), "p0_b9": FIX["29"].hex()}
