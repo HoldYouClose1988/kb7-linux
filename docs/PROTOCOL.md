@@ -158,8 +158,9 @@ cell byte is known for sure. The `01` before the cell may be the page and the `0
 after it the remap mode. The layout (0x25) was **not** changed.
 
 The screen then showed **BRK / REMAP**: the firmware draws the tile from the key
-code, not from the stored label. A cell remapped to F13 (usage `0x68`, empty label)
-showed a **blank** tile, so the firmware appears to have names only for some keys.
+code when it has its own name for that key. For keys it has no name for, the stored
+label is shown: F13 (`0x68`) with an empty label gave a **blank** tile, and with the
+label `VM` the tile read **VM** (confirmed).
 The key itself is sent through the boot-keyboard interface like a normal keypress
 (confirmed with `evtest`: `KEY_F13`, scan code `0x70068`), and the control
 interface also reports a `0x33` tile event. Pressing it sent Pause through the boot keyboard

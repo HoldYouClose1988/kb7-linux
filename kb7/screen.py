@@ -11,8 +11,8 @@ Three reports describe it (firmware 1.41):
   0x35 cell mode     switches one cell to "remap" so 0x29 is used      (observed once)
 
 Moving built-in tiles only rewrites 0x25. Remapping a cell writes its 0x29 entry
-and then a 0x35 command. The firmware draws the tile from the key code: Swarm II
-stored the label "Pause" for usage 0x48, but the screen showed "BRK / REMAP".
+and then a 0x35 command. The firmware names some keys itself (usage 0x48 shows
+"BRK / REMAP" whatever the label); for others, such as F13, the stored label is shown.
 """
 from __future__ import annotations
 
@@ -101,7 +101,7 @@ class ScreenKey:
     cell: int        # touchscreen cell this entry belongs to
     usage: int       # HID keyboard usage sent when the remapped tile is pressed
     kind: int        # 0x0c for plain keyboard keys
-    label: str       # stored text (max 12 ASCII chars); the firmware draws its own
+    label: str       # shown on the tile when the firmware has no own name for the key (max 12)
 
     @property
     def offset(self) -> int:
@@ -131,7 +131,7 @@ class ScreenKeys:
         return [e for e in self.entries if e.usage or e.kind or e.label]
 
     def set_key(self, cell: int, usage: int, label: str = "") -> None:
-        """Set the remap key for a cell. The label is stored but not displayed."""
+        """Set the remap key and label for a cell (label shown for keys like F13)."""
         e = self.entries[cell]
         e.usage, e.kind, e.label = usage, KIND_KEY, label
 

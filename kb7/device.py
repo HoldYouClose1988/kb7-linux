@@ -143,8 +143,9 @@ class KB7:
         """Experimental: make a touchscreen cell send a HID keyboard usage.
 
         Does what Swarm II does: writes the cell's entry in report 0x29, then sends
-        report 0x35 to switch the cell to remap mode. Seen working for profile 0,
-        page 1, cell 3. The screen draws its own label from the key code.
+        report 0x35 to switch the cell to remap mode. Tested on profile 0,
+        page 1, cells 3 and 5. The label is shown for keys the firmware has no
+        name for (e.g. F13), up to 12 ASCII characters.
         """
         keys = self.screen_keys(profile)
         keys.set_key(cell, usage, label)

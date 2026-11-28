@@ -62,13 +62,13 @@ are icon widgets.
 ### Remapping a cell to any key (experimental)
 
 ```python
-kb.remap_cell(profile=0, cell=3, usage=0x68)   # cell 3 now sends F13
+kb.remap_cell(profile=0, cell=5, usage=0x68, label="VM")   # cell 5 sends F13, shows "VM"
 ```
 
 This writes the cell's entry in report 0x29 and switches the cell to remap mode
-(report 0x35), exactly like Swarm II. The screen draws the label itself from the
-key code (some keys, like F13, show a blank tile). Seen working on profile 0,
-page 1, cells 3 and 5. Back up before trying others.
+(report 0x35), exactly like Swarm II. For keys the firmware has its own name for
+(e.g. Pause shows "BRK") the label is ignored; for others (e.g. F13) the label is
+shown, up to 12 ASCII characters. Tested on profile 0, page 1, cells 3 and 5. Back up before trying others.
 
 Lower level: `keys = kb.screen_keys(0)`, `keys.entries[cell]` (`usage`, `kind`,
 `label`), `keys.set_key(cell, usage, label)`, `kb.write(keys.encode())`, and
