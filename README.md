@@ -29,7 +29,7 @@ The library has only been tested on firmware 1.41. Check yours with
 ## Install
 
 ```bash
-git clone https://github.com/<you>/kb7-linux && cd kb7-linux
+git clone https://github.com/HoldYouClose1988/kb7-linux && cd kb7-linux
 pip install .                       # pure Python, no dependencies
 sudo cp udev/70-kb7.rules /etc/udev/rules.d/
 sudo udevadm control --reload && sudo udevadm trigger
