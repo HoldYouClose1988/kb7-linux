@@ -29,7 +29,7 @@ AI assistant at [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTO
 | Third-party tiles (Steam, CS2, OBS, Streamlabs, Discord): place and feed values | ids from Swarm II's table; Steam, CS2, Streamlabs checked against a capture |
 | Display brightness / timeout | decoded (`kb7ctl display`) |
 | Per-LED RGB lighting | working, tested (one frame sticks) |
-| Onboard lighting (0x11): effect, speed, brightness | decoded (`kb7ctl backlight`); colours and most effect numbers not yet |
+| Onboard lighting (0x11): effect, speed, brightness | decoded (`kb7ctl backlight`); all effects mapped; colours not yet |
 | Custom background image | working, tested (pick it on the keyboard afterwards) |
 | Macros | played by Swarm II on the PC, not stored on the keyboard |
 

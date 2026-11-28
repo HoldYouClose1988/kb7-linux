@@ -180,13 +180,17 @@ def encode_mixer(apps: list[tuple[str, int]]) -> bytes:
 
 BACKLIGHT_ID, BACKLIGHT_SIZE = 0x11, 348
 
-# Byte 4 values seen. Names come from Swarm II's effect list.
+# Byte 4, from Swarm II's effect table (snake and heartbeat confirmed by capture).
 BACKLIGHT_MODES = {
-    0x01: "static",
+    0x01: "fully_lit",   # static colour
     0x06: "snake",
+    0x07: "breath",
     0x08: "heartbeat",
-    0x0A: "factory default",
-    0x0B: "unknown (seen once)",
+    0x09: "aimo",
+    0x0A: "colorwave",   # factory default
+    0x0B: "custom",      # per-key colours from the row data
+    0x11: "fade_fx",
+    0x12: "ripple",
 }
 
 

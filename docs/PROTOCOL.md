@@ -357,10 +357,11 @@ This is the onboard effect, shown when no program is streaming lighting
 (section 8). The length field is 2 bytes (`5c 01` = 348).
 
 `11 5c 01 <profile> <mode> <speed> <brightness> <?> 01 00`. Swarm II captures:
-mode `06` = Snake, `08` = Heartbeat, `01` = static, factory `0a`; `0b` also seen.
+effects from Swarm II's table: `01` Fully Lit (static), `06` Snake, `07` Breath,
+`08` Heartbeat, `09` AIMO, `0a` Colorwave (factory), `0b` Custom (per-key),
+`11` Fade FX, `12` Ripple. Snake and Heartbeat confirmed by capture.
 Speed slider 0 -> `01`, 100 -> `0b` (factory `06`). Brightness slider 0 -> `00`,
-100 -> `63` (factory `32`, `64` also seen). The other effect numbers are not mapped
-yet. After the header come 7 rows of 48 bytes
+100 -> `63` (factory `32`, `64` also seen). After the header come 7 rows of 48 bytes
 (three 16-byte groups per row). Factory mode `0a` with rainbow-like values in groups
 1-2 and `ff` in group 3. Static red: mode `01`, byte 6 `64` -> `63`, byte 7 `09` -> `0b`,
 group 1 = `80`, group 2 = `00`, group 3 unchanged `ff`. A later write changed the mode

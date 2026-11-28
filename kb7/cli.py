@@ -46,7 +46,7 @@ def main(argv=None) -> int:
     fr.add_argument("--yes", action="store_true")
     bl = sub.add_parser("backlight", help="onboard lighting effect: show or set mode/speed/brightness")
     bl.add_argument("--profile", type=int, default=0)
-    bl.add_argument("--mode", help="static, snake, heartbeat, ... or a number")
+    bl.add_argument("--mode", help="fully_lit, snake, breath, heartbeat, aimo, colorwave, custom, fade_fx, ripple, or a number")
     bl.add_argument("--speed", type=int, help="1-11")
     bl.add_argument("--brightness", type=int, help="0-100")
     dp = sub.add_parser("display", help="screen brightness (20-100) and timeout (minutes, 0 = never)")
