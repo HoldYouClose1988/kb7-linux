@@ -11,6 +11,11 @@ Answers are saved after every step; run it again to continue where you stopped.
 
     python3 tools/probe_widgets.py --out ~/swarm-re/widgets.json
 
+WARNING: unknown type numbers can crash the screen. A run starting at 0x30 froze
+the keyboard and scrambled its tiles; unplugging and `kb7ctl factory-reset`
+recovered it. Prefer type numbers seen in Swarm II captures (kb7.screen.WIDGETS).
+This tool refuses to run without --i-understand.
+
 Back up first (kb7ctl backup). Afterwards `kb7ctl restore <backup>` or
 `kb7ctl factory-reset` puts the screen back.
 """
@@ -45,7 +50,13 @@ def main() -> int:
     ap.add_argument("--end", type=lambda x: int(x, 0), default=0x60)
     ap.add_argument("--value", type=int, default=42, help="number sent to the tile (default 42)")
     ap.add_argument("--out", default="widgets.json")
+    ap.add_argument("--i-understand", action="store_true",
+                    help="confirm you know unknown types can freeze the screen")
     a = ap.parse_args()
+    if not a.i_understand:
+        print(__doc__)
+        print("Refusing to run without --i-understand.")
+        return 2
 
     found = {}
     if os.path.exists(a.out):
