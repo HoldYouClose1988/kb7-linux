@@ -158,7 +158,10 @@ cell byte is known for sure. The `01` before the cell may be the page and the `0
 after it the remap mode. The layout (0x25) was **not** changed.
 
 The screen then showed **BRK / REMAP**: the firmware draws the tile from the key
-code, not from the stored label. Pressing it sent Pause through the boot keyboard
+code, not from the stored label. A cell remapped to F13 (usage `0x68`, empty label)
+showed a **blank** tile, so the firmware appears to have names only for some keys.
+The key itself is sent through the boot-keyboard interface like a normal keypress,
+and the control interface also reports a `0x33` tile event. Pressing it sent Pause through the boot keyboard
 interface, plus vendor event `03 00 02 1c 01` / `... 00`.
 
 ### 6.4 Live data from the PC (observed)
@@ -187,7 +190,7 @@ Occasional commands on the same channel: `a3 00 01 00 00 0d 5e 00 01 00 5e`,
 | `0x02` | system: power down, sleep, wake |
 | `0x03` | vendor: `03 00 <group> <code> <value...>`. Group `02`: control press (`01`) / release (`00`), code = control id (`1c` for a remapped cell 3, `80`-`83` for other controls). Group `fa`: touch drag, code = position `00`-`20`. Group `fc`: finger down (`01`) / up (`00`). Group `31`: acknowledgement after config writes. Group `08`: seen once from the device |
 | `0x04` | N-key rollover: modifier byte + bitmap of usages from 0x00 (F13-F24 included) |
-| `0x33` | vendor, 11 bytes, not seen yet |
+| `0x33` | remapped-cell tile event: `33 01 <cell> <cell> 00 00 01 <1 press / 0 release> 00 00 00 00`. Seen for cell 5 remapped to F13 by this driver |
 
 The volume dial sends consumer volume up/down. Built-in tiles send ordinary key
 reports, so they work on Linux with no driver at all.

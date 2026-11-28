@@ -7,7 +7,7 @@ cells 3-11 are the nine key tiles below them. Later cells belong to pages 2 and 
 Three reports describe it (firmware 1.41):
 
   0x25 ScreenLayout  which widget or key sits in each cell             (confirmed)
-  0x29 ScreenKeys    key code + label for cells configured as "remap"  (confirmed for cell 3)
+  0x29 ScreenKeys    key code + label for cells configured as "remap"  (confirmed, cells 3 and 5)
   0x35 cell mode     switches one cell to "remap" so 0x29 is used      (observed once)
 
 Moving built-in tiles only rewrites 0x25. Remapping a cell writes its 0x29 entry

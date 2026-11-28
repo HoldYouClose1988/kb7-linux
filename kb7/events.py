@@ -10,7 +10,9 @@ Report ids (firmware 1.41):
           0xfc  touchscreen contact: code 1 = finger down, 0 = finger up
           0x31  acknowledgement from the keyboard after some config writes
   0x04  N-key-rollover keyboard: modifier byte + bitmap of usages 0x00-0x97
-  0x33  vendor event, 11 bytes (not observed yet)
+  0x33  remapped-cell tile event, 11 bytes:
+        33 01 <cell> <cell> 00 00 01 <pressed> 00 00 00 00
+        (seen for cell 5 remapped to F13: pressed 1 on touch, 0 on release)
 """
 from __future__ import annotations
 
@@ -28,7 +30,7 @@ MODIFIERS = ["lctrl", "lshift", "lalt", "lmeta", "rctrl", "rshift", "ralt", "rme
 @dataclass
 class Event:
     report_id: int
-    kind: str                 # consumer | system | keys | vendor | touch | touch_move | unknown
+    kind: str                 # consumer | system | keys | vendor | tile | touch | touch_move | unknown
     raw: bytes
     pressed: list[str] | None = None     # consumer/system: active controls
     modifiers: list[str] | None = None   # keys
@@ -36,6 +38,8 @@ class Event:
     group: int | None = None             # vendor
     code: int | None = None              # vendor
     value: bytes | None = None           # vendor
+    cell: int | None = None              # tile: touchscreen cell
+    is_down: bool | None = None          # tile: True on press, False on release
 
 
 def _bits(data: bytes, names: list[str]) -> list[str]:
@@ -61,4 +65,6 @@ def decode(report: bytes) -> Event:
         usages = [(i - 2) * 8 + bit for i in range(2, len(report))
                   for bit in range(8) if report[i] >> bit & 1]
         return Event(rid, "keys", report, modifiers=mods, usages=usages)
+    if rid == 0x33 and len(report) >= 8:
+        return Event(rid, "tile", report, cell=report[2], is_down=bool(report[7]))
     return Event(rid, "unknown", report)

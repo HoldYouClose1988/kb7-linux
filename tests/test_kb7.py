@@ -77,6 +77,8 @@ class Other(unittest.TestCase):
         ev = events.decode(bytes.fromhex("03 00 02 80 01 00 00 00"))
         self.assertEqual((ev.kind, ev.group, ev.code, ev.value[0]), ("vendor", 2, 0x80, 1))
         self.assertEqual(events.decode(bytes.fromhex("03 00 fc 01 00 00 00 00")).kind, "touch")
+        ev = events.decode(bytes.fromhex("33 01 05 05 00 00 01 01 00 00 00 00"))
+        self.assertEqual((ev.kind, ev.cell, ev.is_down), ("tile", 5, True))
         ev = events.decode(bytes.fromhex("04 01 00 00 00 10" + "00" * 15))
         self.assertEqual((ev.modifiers, ev.usages), (["lctrl"], [0x1C]))
 

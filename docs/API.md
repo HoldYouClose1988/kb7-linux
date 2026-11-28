@@ -67,7 +67,8 @@ kb.remap_cell(profile=0, cell=3, usage=0x68)   # cell 3 now sends F13
 
 This writes the cell's entry in report 0x29 and switches the cell to remap mode
 (report 0x35), exactly like Swarm II. The screen draws the label itself from the
-key code. Seen working on profile 0, page 1, cell 3. Back up before trying others.
+key code (some keys, like F13, show a blank tile). Seen working on profile 0,
+page 1, cells 3 and 5. Back up before trying others.
 
 Lower level: `keys = kb.screen_keys(0)`, `keys.entries[cell]` (`usage`, `kind`,
 `label`), `keys.set_key(cell, usage, label)`, `kb.write(keys.encode())`, and
@@ -85,10 +86,12 @@ for ev in kb.events():
     elif ev.kind == "vendor":   print(ev.group, ev.code, ev.value)  # tiles with no HID meaning
 ```
 
+A tap on a remapped cell arrives as `kind == "tile"` with `cell` and `is_down`
+(the remapped key itself goes to the OS as a normal keypress).
 Touchscreen contact arrives as `kind == "touch"` (`code` 1 down, 0 up) and drags as
 `kind == "touch_move"` (`code` = position 0x00-0x20).
 
-`Event` fields: `report_id`, `kind` (`consumer`/`system`/`keys`/`vendor`/`touch`/`touch_move`/`unknown`),
+`Event` fields: `report_id`, `kind` (`consumer`/`system`/`keys`/`vendor`/`tile`/`touch`/`touch_move`/`unknown`),
 `raw`, plus `pressed`, `modifiers`, `usages`, `group`, `code`, `value` depending on kind.
 Ordinary keys are also delivered by the kernel as normal keyboard input. Use
 `events()` for things the OS ignores (vendor events) or to watch a specific control.

@@ -80,6 +80,7 @@ def main(argv=None) -> int:
             try:
                 for ev in kb.events():
                     detail = ev.pressed if ev.kind in ("consumer", "system") else (
+                        f"cell {ev.cell} {'down' if ev.is_down else 'up'}" if ev.kind == "tile" else
                         f"mods={ev.modifiers} usages={[hex(u) for u in ev.usages]}" if ev.kind == "keys" else
                         f"group=0x{ev.group:02x} code=0x{ev.code:02x} value={ev.value.hex(' ')}" if ev.group is not None else
                         ev.raw.hex(" "))
