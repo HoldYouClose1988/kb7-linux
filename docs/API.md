@@ -30,39 +30,51 @@ KB7(transport)               # or pass a transport (HidrawTransport(path) / Fake
 | `kb.restore(backup, profiles=range(5), blocks=None, only_changed=True)` | `list[str]` | writes only blocks that differ |
 | `kb.profile_names()` | `list[str]` | 5 names |
 | `kb.screen_layout(profile)` | `ScreenLayout` | touchscreen page layout |
-| `kb.screen_keys(profile)` | `ScreenKeys` | key code + label table (experimental) |
+| `kb.screen_keys(profile)` | `ScreenKeys` | per-cell remap key table |
+| `kb.remap_cell(profile, cell, usage, label='')` | `None` | experimental: cell sends any key |
 | `kb.events(timeout=None)` | iterator of `Event` | blocks; stops after `timeout` s of silence |
 | `kb.push_mixer_entry(name, volume)` | `None` | experimental live screen data |
 
 Profiles are numbered 0-4. Profile names come from `profile_names()`.
 
-## ScreenLayout
+## Screen cells
+
+The touchscreen is a grid of cells, three per row, numbered from 0. On the stock
+page 1, cells 0-2 are the icon widgets at the top and cells 3-11 the key tiles.
+
+### ScreenLayout (report 0x25, confirmed)
 
 ```python
 lay = kb.screen_layout(0)
-lay.slots                  # list[Slot]; Slot(type, function), .name e.g. "Insert"
-lay.index_of(0x0e)         # slot index of a function id
+lay.cells                  # list[Cell]; Cell(type, function), .name e.g. "Insert"
+lay.index_of(0x0e)         # cell index of a function id
 lay.swap(i, j)             # move tiles
-lay.slots[i] = Slot(3, 0x0f)   # put Home (1x1) in slot i
+lay.cells[i] = Cell(3, 0x0f)   # put Home (1x1) in cell i
 kb.write(lay.encode())     # encode() fixes the checksum
 ```
 
 Function ids (built-in keyboard tiles): `0x00`-`0x09` digits, `0x0a` Dot,
 `0x0b` Print, `0x0c` Scroll Lock, `0x0d` Break, `0x0e` Insert, `0x0f` Home,
 `0x10` End, `0x11` Delete, `0x12` Page Up, `0x13` Page Down, `0x14` Plus,
-`0x15` Minus, `0x16` Num Lock. Slot types: `0` empty, `3` 1x1, `2` 2x1.
+`0x15` Minus, `0x16` Num Lock. Types: `0` empty, `3` 1x1, `2` 2x1; other values
+are icon widgets.
 
-## ScreenKeys (experimental)
+### Remapping a cell to any key (experimental)
 
 ```python
-keys = kb.screen_keys(0)
-for e in keys.used():
-    print(e.offset, hex(e.usage), e.label)    # e.g. 0x38 0x46 PRINT
-e.usage, e.label = 0x68, "VM"                 # F13, max 12 ASCII chars
-kb.write(keys.encode())
+kb.remap_cell(profile=0, cell=3, usage=0x68)   # cell 3 now sends F13
 ```
 
-How entries map to on-screen slots is not confirmed yet. Back up first.
+This writes the cell's entry in report 0x29 and switches the cell to remap mode
+(report 0x35), exactly like Swarm II. The screen draws the label itself from the
+key code. Seen working on profile 0, page 1, cell 3. Back up before trying others.
+
+Lower level: `keys = kb.screen_keys(0)`, `keys.entries[cell]` (`usage`, `kind`,
+`label`), `keys.set_key(cell, usage, label)`, `kb.write(keys.encode())`, and
+`kb7.screen.encode_cell_mode(cell)`.
+
+HID usages worth knowing: F13-F24 `0x68`-`0x73`, Pause `0x48`, Scroll Lock `0x47`,
+Print `0x46`, Insert `0x49`.
 
 ## Events
 
@@ -73,7 +85,10 @@ for ev in kb.events():
     elif ev.kind == "vendor":   print(ev.group, ev.code, ev.value)  # tiles with no HID meaning
 ```
 
-`Event` fields: `report_id`, `kind` (`consumer`/`system`/`keys`/`vendor`/`unknown`),
+Touchscreen contact arrives as `kind == "touch"` (`code` 1 down, 0 up) and drags as
+`kind == "touch_move"` (`code` = position 0x00-0x20).
+
+`Event` fields: `report_id`, `kind` (`consumer`/`system`/`keys`/`vendor`/`touch`/`touch_move`/`unknown`),
 `raw`, plus `pressed`, `modifiers`, `usages`, `group`, `code`, `value` depending on kind.
 Ordinary keys are also delivered by the kernel as normal keyboard input. Use
 `events()` for things the OS ignores (vendor events) or to watch a specific control.

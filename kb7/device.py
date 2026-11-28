@@ -10,7 +10,7 @@ from .live import encode_mixer_entry
 from .profiles import decode_profile_names
 from .protocol import (BLOCK_BY_NAME, BLOCKS, GLOBAL_SELECT, GLOBALS, PROFILES,
                        SELECT_ID, Block, check, locate_report)
-from .screen import ScreenKeys, ScreenLayout
+from .screen import ScreenKeys, ScreenLayout, encode_cell_mode
 from .transport import open_control
 
 
@@ -138,6 +138,20 @@ class KB7:
 
     def screen_keys(self, profile: int) -> ScreenKeys:
         return ScreenKeys.decode(self.read_block(profile, "screen_keys"))
+
+    def remap_cell(self, profile: int, cell: int, usage: int, label: str = "") -> None:
+        """Experimental: make a touchscreen cell send a HID keyboard usage.
+
+        Does what Swarm II does: writes the cell's entry in report 0x29, then sends
+        report 0x35 to switch the cell to remap mode. Seen working for profile 0,
+        page 1, cell 3. The screen draws its own label from the key code.
+        """
+        keys = self.screen_keys(profile)
+        keys.set_key(cell, usage, label)
+        self.write(keys.encode())
+        time.sleep(self.WRITE_SETTLE)
+        self.t.set_feature(encode_cell_mode(cell))
+        time.sleep(self.WRITE_SETTLE)
 
     def push_mixer_entry(self, name: str, volume: int, index: int = 1) -> None:
         """Experimental: send a volume-mixer entry to the screen (report 0x28)."""

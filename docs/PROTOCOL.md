@@ -105,46 +105,63 @@ Swarm II also writes these at session start (meaning unknown):
 
 ## 6. Touchscreen
 
-### 6.1 Page layout, report 0x25 (confirmed)
+The screen is a grid of **cells**, three per row, numbered left to right and top
+to bottom from 0. On the stock page 1, cells 0-2 are the row of icon widgets at the
+top (lock, snip, volume) and cells 3-11 are the nine key tiles under them. Later
+cells hold pages 2 and 3.
+
+### 6.1 Layout, report 0x25 (confirmed)
 
 ```
 offset 0x00  25 a4 <profile> 00 00 00
-offset 0x06  4 x u32 page header, e.g. 1, 0x3b, 0x3e, 0x48 (unknown)
-offset 0x16  35 slots of [u16 type][u16 function id], little-endian
+offset 0x06  header entry [u16][u16], e.g. 1, 0
+offset 0x0a  34 cells of [u16 type][u16 function id], little-endian
 offset 0xa2  sum16
 ```
 
-* **type**: `0` empty, `3` 1x1 tile, `2` 2x1 tile. Other values appear in unused
-  trailing slots and are not understood.
-* **function id**: Swarm II's `app_id` minus 1 for built-in keyboard tiles:
+* **type**: `0` empty, `3` 1x1 key tile, `2` 2x1 key tile. Icon widgets use other
+  values (`0x3b`, `0x3e`, `0x48` on the stock top row), not decoded yet.
+* **function id** for key tiles: Swarm II's `app_id` minus 1:
   `0x00`-`0x09` digits 0-9, `0x0a` Dot, `0x0b` Print, `0x0c` Scroll Lock,
   `0x0d` Break, `0x0e` Insert, `0x0f` Home, `0x10` End, `0x11` Delete,
   `0x12` Page Up, `0x13` Page Down, `0x14` Plus, `0x15` Minus, `0x16` Num Lock.
 
-Proof: swapping the Print and Insert tiles in Swarm II wrote this report with
-exactly two bytes changed (the two function ids). `ScreenLayout.swap()` reproduces
-that write byte for byte.
+Proof: swapping the Print and Insert tiles in Swarm II rewrote only this report,
+with exactly the two function ids changed. `ScreenLayout.swap()` reproduces that
+write byte for byte.
 
-### 6.2 Key table, report 0x29 (decoded)
+### 6.2 Remap table, report 0x29 (confirmed for cell 3)
 
 ```
 offset 0x000  29 48 02 <profile> 00 00 00 00
-offset 0x008  35 entries of 16 bytes: [usage] [kind] [00] [label, 13 bytes ASCII, NUL-padded]
+offset 0x008  one 16-byte entry per cell: [usage] [kind] [00] [label, 13 bytes, NUL-padded]
 offset 0x238  trailing bytes (unknown), then sum16 at 0x246
 ```
 
-Default profile 0, matching the default screen:
+Entry for cell `c` is at `0x08 + 16 * c`. `usage` is a HID keyboard usage and
+`kind 0x0c` marks a plain key. The factory table is pre-filled with values for
+the default tiles. Moving tiles does not update it: it only matters for cells
+switched to remap mode (6.3).
+
+### 6.3 Remapping a cell (observed)
+
+Swarm II remapping cell 3 (top-left key tile on page 1) to Pause/Break sent:
 
 ```
-46 PRINT  47 SCR LK  48 BREAK  49 INS  4a HOME  4b PGUP  4c DEL  4d END  4e PGDOWN
-5f 7  60 8  61 9  5c 4  5d 5  5e 6  59 1  5a 2  5b 3  63 .
+SET 0x29  entry for cell 3 changed: 46 0c 00 "PRINT" -> 48 0c 00 "Pause"
+SET 0x35  35 0c 01 03 01 00 05 00 00 00 4b 00
+keyboard  vendor event 03 00 31 01 03 (acknowledgement)
 ```
 
-`usage` is a standard HID keyboard usage and `kind 0x0c` marks a plain key.
-Swapping tiles did **not** change this report, so how entries map to slots is
-still unknown. Remapped or custom tiles are expected to live here (not yet captured).
+Report 0x35 is `[35][len 0c][01][cell][01][00][05][00 00 00][sum16]`. Only the
+cell byte is known for sure. The `01` before the cell may be the page and the `01`
+after it the remap mode. The layout (0x25) was **not** changed.
 
-### 6.3 Live data from the PC (observed)
+The screen then showed **BRK / REMAP**: the firmware draws the tile from the key
+code, not from the stored label. Pressing it sent Pause through the boot keyboard
+interface, plus vendor event `03 00 02 1c 01` / `... 00`.
+
+### 6.4 Live data from the PC (observed)
 
 While running, Swarm II pushed a volume-mixer entry as feature report `0x28`
 (308 bytes): `28 34 01 01 00 00` + `"SystemVolume"` at offset 6 + volume `0x64`
@@ -168,7 +185,7 @@ Occasional commands on the same channel: `a3 00 01 00 00 0d 5e 00 01 00 5e`,
 |---|---|
 | `0x01` | consumer, 18 bits: play/pause, stop, previous, next, mute, vol-, vol+, media select, mail, calculator, my computer, search, home, back, forward, stop, refresh, bookmarks |
 | `0x02` | system: power down, sleep, wake |
-| `0x03` | vendor: `03 00 <group> <code> <value...>`. Seen: group `02` codes `80`-`83` with value `01` press / `00` release; group `31` and `08` from the device itself |
+| `0x03` | vendor: `03 00 <group> <code> <value...>`. Group `02`: control press (`01`) / release (`00`), code = control id (`1c` for a remapped cell 3, `80`-`83` for other controls). Group `fa`: touch drag, code = position `00`-`20`. Group `fc`: finger down (`01`) / up (`00`). Group `31`: acknowledgement after config writes. Group `08`: seen once from the device |
 | `0x04` | N-key rollover: modifier byte + bitmap of usages from 0x00 (F13-F24 included) |
 | `0x33` | vendor, 11 bytes, not seen yet |
 

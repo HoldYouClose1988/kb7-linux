@@ -25,6 +25,12 @@ def main(argv=None) -> int:
     r.add_argument("file")
     r.add_argument("--profile", type=int, action="append", help="limit to profile(s)")
     r.add_argument("--yes", action="store_true", help="do not ask for confirmation")
+    m = sub.add_parser("remap", help="EXPERIMENTAL: make a screen cell send a key")
+    m.add_argument("profile", type=int)
+    m.add_argument("cell", type=int, help="cell number (0-2 top icons, 3-11 key tiles on page 1)")
+    m.add_argument("usage", help="HID keyboard usage, e.g. 0x48 (Pause) or 0x68 (F13)")
+    m.add_argument("label", nargs="?", default="")
+    m.add_argument("--yes", action="store_true")
     sub.add_parser("listen", help="print decoded input events until Ctrl+C")
     a = ap.parse_args(argv)
 
@@ -42,13 +48,13 @@ def main(argv=None) -> int:
             print(kb.read_block(a.profile, blk).hex(" "))
         elif a.cmd == "screen":
             layout, keys = kb.screen_layout(a.profile), kb.screen_keys(a.profile)
-            print("layout slots:")
-            for i, slot in enumerate(layout.slots):
-                if slot.type:
-                    print(f"  {i:2}: {slot.name} (type {slot.type}, id 0x{slot.function:02x})")
-            print("key table:")
+            print("cells (layout):")
+            for i, c in enumerate(layout.cells):
+                if c.type:
+                    print(f"  {i:2}: {c.name} (type 0x{c.type:02x}, id 0x{c.function:02x})")
+            print("remap table:")
             for e in keys.used():
-                print(f"  @{e.offset:03x}: usage 0x{e.usage:02x} kind 0x{e.kind:02x} {e.label!r}")
+                print(f"  cell {e.cell:2}: usage 0x{e.usage:02x} kind 0x{e.kind:02x} {e.label!r}")
         elif a.cmd == "backup":
             data = kb.backup(progress=lambda p, c: print(f"  profile {p} block {c:02x}", file=sys.stderr))
             with open(a.file, "w") as f:
@@ -62,13 +68,20 @@ def main(argv=None) -> int:
                 return 1
             written = kb.restore(data, profiles=profiles)
             print("wrote:", ", ".join(written) or "nothing (already identical)")
+        elif a.cmd == "remap":
+            usage = int(a.usage, 0)
+            if not a.yes and input(f"EXPERIMENTAL: remap profile {a.profile} cell {a.cell} to usage "
+                                   f"0x{usage:02x}? Make a backup first. [y/N] ").lower() != "y":
+                return 1
+            kb.remap_cell(a.profile, a.cell, usage, a.label)
+            print("done")
         elif a.cmd == "listen":
             print("listening; Ctrl+C to stop")
             try:
                 for ev in kb.events():
                     detail = ev.pressed if ev.kind in ("consumer", "system") else (
                         f"mods={ev.modifiers} usages={[hex(u) for u in ev.usages]}" if ev.kind == "keys" else
-                        f"group=0x{ev.group:02x} code=0x{ev.code:02x} value={ev.value.hex(' ')}" if ev.kind == "vendor" else
+                        f"group=0x{ev.group:02x} code=0x{ev.code:02x} value={ev.value.hex(' ')}" if ev.group is not None else
                         ev.raw.hex(" "))
                     print(f"{ev.kind:8} {detail}", flush=True)
             except KeyboardInterrupt:

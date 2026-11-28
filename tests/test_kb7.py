@@ -5,6 +5,7 @@ import unittest
 
 from kb7 import KB7, FakeTransport, ScreenKeys, ScreenLayout
 from kb7 import events, protocol
+from kb7.screen import encode_cell_mode
 from kb7.live import encode_mixer_entry
 from kb7.profiles import decode_profile_names
 
@@ -35,7 +36,7 @@ class Framing(unittest.TestCase):
 class Screen(unittest.TestCase):
     def test_layout_decodes_default_page(self):
         lay = ScreenLayout.decode(FIX["25"])
-        names = [s.name for s in lay.slots if s.type][:9]
+        names = [c.name for c in lay.cells[3:12]]
         self.assertEqual(names, ["Print", "Scroll Lock", "Break", "Insert", "Home",
                                  "Page Up", "Delete", "End", "Page Down"])
 
@@ -47,8 +48,14 @@ class Screen(unittest.TestCase):
     def test_keys_decode(self):
         keys = ScreenKeys.decode(FIX["29"])
         first = keys.used()[0]
-        self.assertEqual((first.usage, first.kind, first.label), (0x46, 0x0C, "PRINT"))
+        self.assertEqual((first.cell, first.usage, first.kind, first.label), (3, 0x46, 0x0C, "PRINT"))
         self.assertEqual(keys.encode(), FIX["29"])
+
+    def test_remap_reproduces_swarm_write(self):
+        keys = ScreenKeys.decode(FIX["29"])
+        keys.set_key(3, 0x48, "Pause")                 # cell 3 -> Pause/Break
+        self.assertEqual(keys.encode(), FIX["29remap"])
+        self.assertEqual(encode_cell_mode(3), FIX["35remap"])
 
     def test_label_length_enforced(self):
         keys = ScreenKeys.decode(FIX["29"])
@@ -69,6 +76,7 @@ class Other(unittest.TestCase):
         self.assertEqual(events.decode(bytes.fromhex("01 20 00 00")).pressed, ["volume_down"])
         ev = events.decode(bytes.fromhex("03 00 02 80 01 00 00 00"))
         self.assertEqual((ev.kind, ev.group, ev.code, ev.value[0]), ("vendor", 2, 0x80, 1))
+        self.assertEqual(events.decode(bytes.fromhex("03 00 fc 01 00 00 00 00")).kind, "touch")
         ev = events.decode(bytes.fromhex("04 01 00 00 00 10" + "00" * 15))
         self.assertEqual((ev.modifiers, ev.usages), (["lctrl"], [0x1C]))
 
@@ -82,10 +90,10 @@ class DeviceWithFake(unittest.TestCase):
 
     def test_read_and_write_roundtrip(self):
         lay = self.kb.screen_layout(0)
-        lay.swap(0, 3)
+        lay.swap(lay.index_of(0x0B), lay.index_of(0x0E))
         self.kb.write(lay.encode())
         self.assertEqual(self.fake.writes[-1], FIX["25swap"])
-        self.assertEqual(self.kb.screen_layout(0).slots[0].name, "Insert")
+        self.assertEqual(self.kb.screen_layout(0).cells[3].name, "Insert")
 
     def test_write_rejects_bad_checksum(self):
         bad = bytearray(FIX["25"])
@@ -93,6 +101,10 @@ class DeviceWithFake(unittest.TestCase):
         with self.assertRaises(Exception):
             self.kb.write(bytes(bad))
         self.assertEqual(self.fake.writes, [])
+
+    def test_remap_cell(self):
+        self.kb.remap_cell(0, 3, 0x48, "Pause")
+        self.assertEqual(self.fake.writes[-2:], [FIX["29remap"], FIX["35remap"]])
 
     def test_restore_writes_only_changes(self):
         backup = {"p0_b8": FIX["25swap"].hex(), "p0_b9": FIX["29"].hex()}

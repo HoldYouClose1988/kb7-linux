@@ -16,10 +16,10 @@ AI assistant at [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTO
 | Feature | State |
 |---|---|
 | Find the keyboard, read every config block, backup/restore | working |
-| Touchscreen page layout (move/swap built-in tiles) | working, write confirmed |
-| Touchscreen key table (key codes + labels) | decode works, writes experimental |
+| Touchscreen layout (move/swap built-in tiles) | working, write confirmed |
+| Remap a touchscreen cell to any key | experimental, matches Swarm II's write |
 | Profile names | read |
-| Dial, media keys, tile presses, vendor events | decoded |
+| Dial, media keys, tile presses, touch, vendor events | decoded |
 | Live data on the screen (volume mixer entry) | experimental |
 | Lighting, actuation, rapid trigger, macros | blocks readable, not decoded yet |
 
@@ -30,7 +30,8 @@ The library has only been tested on firmware 1.41. Check yours with
 
 ```bash
 git clone https://github.com/HoldYouClose1988/kb7-linux && cd kb7-linux
-pip install .                       # pure Python, no dependencies
+# pure Python, no dependencies: run from the folder with `python3 -m kb7.cli ...`
+pipx install .                      # or install the kb7ctl command (Debian/Mint: apt install pipx)
 sudo cp udev/70-kb7.rules /etc/udev/rules.d/
 sudo udevadm control --reload && sudo udevadm trigger
 ```
@@ -40,7 +41,8 @@ sudo udevadm control --reload && sudo udevadm trigger
 ```bash
 kb7ctl backup kb7-backup.json   # do this first
 kb7ctl info                     # profile names
-kb7ctl screen 0                 # touchscreen layout + key table, profile 0
+kb7ctl screen 0                 # touchscreen cells + remap table, profile 0
+kb7ctl remap 0 3 0x68           # experimental: cell 3 sends F13
 kb7ctl listen                   # dial, tiles, media keys as they happen
 kb7ctl restore kb7-backup.json  # undo anything
 ```
