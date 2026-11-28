@@ -145,7 +145,9 @@ f.set(0, 0, (255, 255, 255))                    # row 0, column 0
 kb.show_lighting(f)                             # or an iterable of frames, at fps=20
 ```
 
-One frame is enough: the LEDs keep it until the next frame or a mode change.
+One frame is enough: the LEDs keep it until the next frame or a power cycle.
+Animations need a program that keeps sending frames (that is what Swarm II does);
+after a power cycle the keyboard runs its onboard effect again.
 This is the same live stream Swarm II uses for custom colours. `LED_POSITIONS`
 lists the grid cells that have an LED (row 6 is the light bar).
 `kb7ctl light 0 0 255` does it from the shell.

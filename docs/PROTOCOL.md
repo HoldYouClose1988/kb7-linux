@@ -344,7 +344,12 @@ row 3  ######.##.######     row 7  (half row, unused)
 
 94 LEDs in all. Swarm II fades between colours over a few frames, but a single
 frame is enough: the LEDs keep its colours after the stream stops (tested from
-Linux with one blue frame). Other
+Linux with one blue frame).
+
+At power-up the keyboard runs its own onboard effect (report 0x11). Once frames are
+streamed it shows only the stream and freezes on the last frame when the stream
+stops; Swarm II's default animated effect is such a PC-side stream. Unplugging the
+keyboard brings the onboard effect back. Other
 messages on this channel: `a3 00 01 ...` commands (e.g. `a3 00 01 00 00 0d 5e 00 01
 00 5e`, sent periodically; `a3 00 01 00 03 0e 00 64 64` after a display change), and
 the background upload (6.5).
