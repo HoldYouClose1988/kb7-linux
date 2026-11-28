@@ -294,7 +294,10 @@ matching dynamic-input actuation points (not exercised yet).
 
 `17 2c <profile> 00 ...`, 4-byte action entries `[code][type][00][00]` from offset 8.
 Factory entries 1 and 2 are `07 03` and `08 03` (volume down / up). Choosing "change
-tracks" made them `0f 08` and `0e 08`. Other entries (factory `04 03`, `02 03`, `03 03`,
+tracks" made them `0f 08` and `0e 08`. Type `03` actions are performed by the keyboard
+(it sends consumer volume keys). Type `08` actions are performed by the PC: with them
+the dial only reports turns as vendor events `03 00 cc 01` (right) / `03 00 cc ff`
+(left), and Swarm II skips the track itself (confirmed by writing it from Linux). Other entries (factory `04 03`, `02 03`, `03 03`,
 `0b 08`, `01 08`, `08 0b`) belong to the dial button and action bar.
 
 ### 7.6 Backlight, report 0x11 (partly decoded)
@@ -354,7 +357,7 @@ The onboard lighting modes in report 0x11 (section 7.6) are a separate mechanism
 |---|---|
 | `0x01` | consumer, 18 bits: play/pause, stop, previous, next, mute, vol-, vol+, media select, mail, calculator, my computer, search, home, back, forward, stop, refresh, bookmarks |
 | `0x02` | system: power down, sleep, wake |
-| `0x03` | vendor: `03 00 <group> <code> <value...>`. Group `02`: press (`01`) / release (`00`); codes 0-84 are physical keys by matrix index (section 7), higher codes other controls (`1c` for a remapped cell 3, `80`-`83`). Group `fa`: touch drag, code = position `00`-`20`. Group `fc`: finger down (`01`) / up (`00`). Group `31`: acknowledgement after config writes. Group `08`: seen once from the device |
+| `0x03` | vendor: `03 00 <group> <code> <value...>`. Group `02`: press (`01`) / release (`00`); codes 0-84 are physical keys by matrix index (section 7), higher codes other controls (`1c` for a remapped cell 3, `80`-`83`). Group `cc`: dial step when set to a PC-side action (`01` right, `ff` left). Group `fa`: touch drag, code = position `00`-`20`. Group `fc`: finger down (`01`) / up (`00`). Group `31`: acknowledgement after config writes. Group `08`: seen once from the device |
 | `0x04` | N-key rollover: modifier byte + bitmap of usages from 0x00 (F13-F24 included) |
 | `0x33` | remapped-cell tile event: `33 01 <cell> <cell> 00 00 01 <1 press / 0 release> 00 00 00 00`. Seen for cell 5 remapped to F13 by this driver |
 

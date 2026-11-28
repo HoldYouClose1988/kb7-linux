@@ -8,6 +8,8 @@ Report ids (firmware 1.41):
                 0-84 the code is the physical key's matrix index (see keys.py),
                 sent for every key press; higher codes are other controls
                 (0x80-0x83 seen, 0x1c on a remapped cell)
+          0xcc  dial turned while set to a PC-side action: code = signed step
+                (0x01 = one step right, 0xff = one step left)
           0xfa  touchscreen drag: code = position (0x00-0x20), value = [?, 0x4e]
           0xfc  touchscreen contact: code 1 = finger down, 0 = finger up
           0x31  acknowledgement from the keyboard after some config writes
@@ -32,7 +34,7 @@ MODIFIERS = ["lctrl", "lshift", "lalt", "lmeta", "rctrl", "rshift", "ralt", "rme
 @dataclass
 class Event:
     report_id: int
-    kind: str                 # consumer | system | keys | vendor | tile | touch | touch_move | unknown
+    kind: str                 # consumer | system | keys | vendor | tile | dial | touch | touch_move | unknown
     raw: bytes
     pressed: list[str] | None = None     # consumer/system: active controls
     modifiers: list[str] | None = None   # keys
@@ -43,6 +45,13 @@ class Event:
     key: str | None = None               # vendor group 2: factory label of the physical key
     cell: int | None = None              # tile: touchscreen cell
     is_down: bool | None = None          # tile: True on press, False on release
+
+    @property
+    def step(self) -> int | None:
+        """dial: +1 per step right, -1 per step left."""
+        if self.kind != "dial":
+            return None
+        return self.code - 256 if self.code > 127 else self.code
 
 
 def _bits(data: bytes, names: list[str]) -> list[str]:
@@ -61,7 +70,7 @@ def decode(report: bytes) -> Event:
         return Event(rid, "system", report, pressed=_bits(report[1:], SYSTEM_BITS))
     if rid == 0x03 and len(report) >= 4:
         group = report[2]
-        kind = {0xFA: "touch_move", 0xFC: "touch"}.get(group, "vendor")
+        kind = {0xFA: "touch_move", 0xFC: "touch", 0xCC: "dial"}.get(group, "vendor")
         key = None
         if group == 0x02 and report[3] < 85:
             from .keys import FACTORY_LAYOUT, USAGE_NAMES

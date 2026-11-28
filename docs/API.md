@@ -120,7 +120,10 @@ and `kb7.keys.matrix_index()` convert names.
 ```python
 w = kb.wheel(0)                        # dial actions (0x17)
 from kb7 import WheelAction
-w.actions[1], w.actions[2] = WheelAction(0x0f, 0x08), WheelAction(0x0e, 0x08)  # tracks
+w.actions[1], w.actions[2] = WheelAction(0x0f, 0x08), WheelAction(0x0e, 0x08)  # PC-side
+# type 0x03 = the keyboard acts itself (factory 0x07/0x08 = volume down/up);
+# type 0x08 = the dial only reports turns as events (kind "dial", ev.step = +1 / -1),
+# so your program decides what a turn does.
 kb.write(w.encode())
 
 kb.set_profile_name(0, "Gaming")       # max 19 ASCII chars

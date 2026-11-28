@@ -98,8 +98,11 @@ class WheelAction:
 class Wheel:
     """Report 0x17: action entries for the dial and its buttons.
 
-    Factory entries 1 and 2 are (07, 03) and (08, 03), the dial's volume down/up.
-    Choosing "change tracks" in Swarm II made them (0f, 08) and (0e, 08).
+    Factory entries 1 and 2 are (07, 03) and (08, 03), the dial's volume down/up,
+    handled by the keyboard itself (it sends consumer volume keys). Type 08 makes the
+    dial a PC-side control: with (0f, 08)/(0e, 08) ("change tracks" in Swarm II) the
+    keyboard only reports turns as vendor events 03 00 cc 01 / ff, and the PC
+    software performs the action. Type 03 entries act on the keyboard by themselves.
     """
 
     profile: int
