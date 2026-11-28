@@ -49,6 +49,7 @@ def main(argv=None) -> int:
     bl.add_argument("--mode", help="fully_lit, snake, breath, heartbeat, aimo, colorwave, custom, fade_fx, ripple, or a number")
     bl.add_argument("--speed", type=int, help="1-11")
     bl.add_argument("--brightness", type=int, help="0-100")
+    bl.add_argument("--color", help="r,g,b for every LED, e.g. 0,255,0")
     dp = sub.add_parser("display", help="screen brightness (20-100) and timeout (minutes, 0 = never)")
     dp.add_argument("--brightness", type=int)
     dp.add_argument("--timeout", type=int)
@@ -140,9 +141,10 @@ def main(argv=None) -> int:
             written = kb.factory_reset(profiles)
             print("reset:", ", ".join(written) or "nothing (already factory)")
         elif a.cmd == "backlight":
-            if a.mode is not None or a.speed is not None or a.brightness is not None:
+            if any(x is not None for x in (a.mode, a.speed, a.brightness, a.color)):
                 mode = int(a.mode, 0) if a.mode and a.mode[0].isdigit() else a.mode
-                kb.set_backlight(a.profile, mode, a.speed, a.brightness)
+                color = tuple(int(x) for x in a.color.split(",")) if a.color else None
+                kb.set_backlight(a.profile, mode, a.speed, a.brightness, color)
             b = kb.backlight(a.profile)
             print(f"profile {a.profile}: {b.mode_name}, speed {b.speed}, brightness {b.brightness}")
         elif a.cmd == "display":

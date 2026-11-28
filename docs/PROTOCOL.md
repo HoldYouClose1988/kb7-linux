@@ -351,7 +351,7 @@ the dial only reports turns as vendor events `03 00 cc 01` (right) / `03 00 cc f
 (left), and Swarm II skips the track itself (confirmed by writing it from Linux). Other entries (factory `04 03`, `02 03`, `03 03`,
 `0b 08`, `01 08`, `08 0b`) belong to the dial button and action bar.
 
-### 7.6 Backlight, report 0x11 (effect, speed, brightness confirmed)
+### 7.6 Backlight, report 0x11 (confirmed)
 
 This is the onboard effect, shown when no program is streaming lighting
 (section 8). The length field is 2 bytes (`5c 01` = 348).
@@ -361,12 +361,13 @@ effects from Swarm II's table: `01` Fully Lit (static), `06` Snake, `07` Breath,
 `08` Heartbeat, `09` AIMO, `0a` Colorwave (factory), `0b` Custom (per-key),
 `11` Fade FX, `12` Ripple. Snake and Heartbeat confirmed by capture.
 Speed slider 0 -> `01`, 100 -> `0b` (factory `06`). Brightness slider 0 -> `00`,
-100 -> `63` (factory `32`, `64` also seen). After the header come 7 rows of 48 bytes
-(three 16-byte groups per row). Factory mode `0a` with rainbow-like values in groups
-1-2 and `ff` in group 3. Static red: mode `01`, byte 6 `64` -> `63`, byte 7 `09` -> `0b`,
-group 1 = `80`, group 2 = `00`, group 3 unchanged `ff`. A later write changed the mode
-to `0b`. The colour encoding is not understood yet: a capture with other colours is
-needed.
+100 -> `63` (factory `32`, `64` also seen). Colours (confirmed with Fully Lit set to green, blue and white): after the
+10-byte header come 7 rows of 48 bytes, `[16 red][16 green][16 blue]`, the same grid
+as the live stream in section 8 (rows 0-5 keys, row 6 light bar), then sum16. Swarm
+II writes only the LED positions and leaves the other bytes unchanged.
+
+Byte 7 (`09`/`0b` seen) is unknown. The factory Colorwave report holds a
+gradient in the colour rows.
 
 ### 7.7 Display settings, report 0x0d (confirmed)
 

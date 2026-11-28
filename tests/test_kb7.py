@@ -177,6 +177,17 @@ class Backlight(unittest.TestCase):
             b = Backlight.decode(got)
 
 
+class BacklightColour(unittest.TestCase):
+    def test_solid_colours_match_swarm(self):
+        # capture 13b2: Fully Lit set to green, blue, white
+        from kb7.settings import Backlight
+        f = [bytes.fromhex(h) for h in RAW["11_colour"]]
+        for (before, after), rgb in zip([f[0:2], f[2:4], f[4:6]],
+                                        [(0, 255, 0), (0, 0, 255), (255, 255, 255)]):
+            self.assertEqual(Backlight.decode(before).encode(colors=rgb), after, rgb)
+        self.assertEqual(Backlight.decode(f[5]).color(0, 0), (255, 255, 255))
+
+
 class Catalog(unittest.TestCase):
     # Swarm II placing Steam, eight CS2 tiles and three Streamlabs tiles (capture 12)
     CAPTURED = [

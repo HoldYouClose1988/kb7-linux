@@ -224,9 +224,10 @@ class KB7:
         return Backlight.decode(self.read_block(profile, "backlight"))
 
     def set_backlight(self, profile: int, mode=None, speed: int | None = None,
-                      brightness: int | None = None) -> None:
-        """Change the onboard effect: mode (name or number), speed 1-11, brightness 0-100."""
-        self.write(self.backlight(profile).encode(mode, speed, brightness))
+                      brightness: int | None = None, colors=None) -> None:
+        """Change the onboard effect: mode (name or number), speed 1-11, brightness
+        0-100, colors = (r, g, b) for all LEDs or a kb7.lighting.Frame."""
+        self.write(self.backlight(profile).encode(mode, speed, brightness, colors))
 
     # ---- global settings ----------------------------------------------------
 

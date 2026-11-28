@@ -178,7 +178,7 @@ def encode_mixer(apps: list[tuple[str, int]]) -> bytes:
 
 # ---- 0x11 onboard backlight (per profile) ---------------------------------------
 
-BACKLIGHT_ID, BACKLIGHT_SIZE = 0x11, 348
+BACKLIGHT_ID, BACKLIGHT_SIZE, BACKLIGHT_DATA, BACKLIGHT_ROWS = 0x11, 348, 10, 7
 
 # Byte 4, from Swarm II's effect table (snake and heartbeat confirmed by capture).
 BACKLIGHT_MODES = {
@@ -199,7 +199,9 @@ class Backlight:
     """Report 0x11: the onboard lighting effect, used when no PC is streaming.
 
     11 5c 01 <profile> <mode> <speed> <brightness> <?> 01 00, then 7 rows of
-    48 bytes of per-LED data (colour encoding not decoded yet), then sum16.
+    48 bytes [16 red][16 green][16 blue] in the same grid as kb7.lighting
+    (rows 0-5 keys, row 6 light bar), then sum16. Swarm II only changes the LED
+    positions and leaves the other grid bytes as they were.
     speed: 1-11 (Swarm II slider 0 -> 1, 100 -> 11).
     brightness: 0-100 % (Swarm II's 100 sends 0x63).
     """
@@ -227,10 +229,25 @@ class Backlight:
     def brightness(self) -> int:
         return self.raw[6]
 
+    def color(self, row: int, col: int) -> tuple[int, int, int]:
+        """Stored colour of one grid position (see kb7.lighting.LED_LAYOUT)."""
+        o = BACKLIGHT_DATA + 48 * row + col
+        return self.raw[o], self.raw[o + 16], self.raw[o + 32]
+
     def encode(self, mode: int | str | None = None, speed: int | None = None,
-               brightness: int | None = None) -> bytes:
-        """Copy with mode (number or name), speed (1-11) and/or brightness (0-100) changed."""
+               brightness: int | None = None, colors=None) -> bytes:
+        """Copy with mode (number or name), speed (1-11), brightness (0-100) and/or
+        colours changed. `colors` is one (r, g, b) for every LED, or a
+        kb7.lighting.Frame for per-key colours (use mode "custom" or "fully_lit")."""
         b = bytearray(self.raw)
+        if colors is not None:
+            from .lighting import LED_POSITIONS
+            for r, c in LED_POSITIONS:
+                if r >= BACKLIGHT_ROWS:
+                    continue
+                rgb = colors if isinstance(colors, tuple) else colors.grid[r][c]
+                for ch in range(3):
+                    b[BACKLIGHT_DATA + 48 * r + 16 * ch + c] = rgb[ch]
         if mode is not None:
             if isinstance(mode, str):
                 names = {v: k for k, v in BACKLIGHT_MODES.items()}
