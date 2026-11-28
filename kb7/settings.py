@@ -174,3 +174,72 @@ def encode_mixer(apps: list[tuple[str, int]]) -> bytes:
         b[off + 1:off + 1 + len(raw)] = raw
         b[off + 1 + MIXER_NAME] = vol
     return seal(b)
+
+
+# ---- 0x11 onboard backlight (per profile) ---------------------------------------
+
+BACKLIGHT_ID, BACKLIGHT_SIZE = 0x11, 348
+
+# Byte 4 values seen. Names come from Swarm II's effect list.
+BACKLIGHT_MODES = {
+    0x01: "static",
+    0x06: "snake",
+    0x08: "heartbeat",
+    0x0A: "factory default",
+    0x0B: "unknown (seen once)",
+}
+
+
+@dataclass
+class Backlight:
+    """Report 0x11: the onboard lighting effect, used when no PC is streaming.
+
+    11 5c 01 <profile> <mode> <speed> <brightness> <?> 01 00, then 7 rows of
+    48 bytes of per-LED data (colour encoding not decoded yet), then sum16.
+    speed: 1-11 (Swarm II slider 0 -> 1, 100 -> 11).
+    brightness: 0-100 % (Swarm II's 100 sends 0x63).
+    """
+
+    raw: bytes
+
+    @classmethod
+    def decode(cls, report: bytes) -> "Backlight":
+        check(report, BACKLIGHT_ID, BACKLIGHT_SIZE)
+        return cls(bytes(report))
+
+    @property
+    def mode(self) -> int:
+        return self.raw[4]
+
+    @property
+    def mode_name(self) -> str:
+        return BACKLIGHT_MODES.get(self.mode, f"0x{self.mode:02x}")
+
+    @property
+    def speed(self) -> int:
+        return self.raw[5]
+
+    @property
+    def brightness(self) -> int:
+        return self.raw[6]
+
+    def encode(self, mode: int | str | None = None, speed: int | None = None,
+               brightness: int | None = None) -> bytes:
+        """Copy with mode (number or name), speed (1-11) and/or brightness (0-100) changed."""
+        b = bytearray(self.raw)
+        if mode is not None:
+            if isinstance(mode, str):
+                names = {v: k for k, v in BACKLIGHT_MODES.items()}
+                if mode not in names:
+                    raise ValueError(f"unknown mode {mode!r}; known: {sorted(names)}")
+                mode = names[mode]
+            b[4] = mode
+        if speed is not None:
+            if not 1 <= speed <= 11:
+                raise ValueError("speed is 1-11")
+            b[5] = speed
+        if brightness is not None:
+            if not 0 <= brightness <= 100:
+                raise ValueError("brightness is 0-100")
+            b[6] = brightness
+        return seal(b)

@@ -218,6 +218,16 @@ class KB7:
         """Dial and dial-button actions (0x17)."""
         return Wheel.decode(self.read_block(profile, "wheel_button"))
 
+    def backlight(self, profile: int):
+        """Onboard lighting effect (0x11), used when no program streams lighting."""
+        from .settings import Backlight
+        return Backlight.decode(self.read_block(profile, "backlight"))
+
+    def set_backlight(self, profile: int, mode=None, speed: int | None = None,
+                      brightness: int | None = None) -> None:
+        """Change the onboard effect: mode (name or number), speed 1-11, brightness 0-100."""
+        self.write(self.backlight(profile).encode(mode, speed, brightness))
+
     # ---- global settings ----------------------------------------------------
 
     def _write_global(self, report: bytes, verify: bool = True) -> None:

@@ -44,6 +44,11 @@ def main(argv=None) -> int:
     fr = sub.add_parser("factory-reset", help="restore factory settings (firmware 1.41)")
     fr.add_argument("--profile", type=int, action="append", help="limit to profile(s)")
     fr.add_argument("--yes", action="store_true")
+    bl = sub.add_parser("backlight", help="onboard lighting effect: show or set mode/speed/brightness")
+    bl.add_argument("--profile", type=int, default=0)
+    bl.add_argument("--mode", help="static, snake, heartbeat, ... or a number")
+    bl.add_argument("--speed", type=int, help="1-11")
+    bl.add_argument("--brightness", type=int, help="0-100")
     dp = sub.add_parser("display", help="screen brightness (20-100) and timeout (minutes, 0 = never)")
     dp.add_argument("--brightness", type=int)
     dp.add_argument("--timeout", type=int)
@@ -134,6 +139,12 @@ def main(argv=None) -> int:
                 return 1
             written = kb.factory_reset(profiles)
             print("reset:", ", ".join(written) or "nothing (already factory)")
+        elif a.cmd == "backlight":
+            if a.mode is not None or a.speed is not None or a.brightness is not None:
+                mode = int(a.mode, 0) if a.mode and a.mode[0].isdigit() else a.mode
+                kb.set_backlight(a.profile, mode, a.speed, a.brightness)
+            b = kb.backlight(a.profile)
+            print(f"profile {a.profile}: {b.mode_name}, speed {b.speed}, brightness {b.brightness}")
         elif a.cmd == "display":
             if a.brightness is not None or a.timeout is not None:
                 kb.set_display(a.brightness, a.timeout)

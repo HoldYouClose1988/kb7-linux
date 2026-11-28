@@ -162,6 +162,21 @@ class Display(unittest.TestCase):
             base.with_display(brightness=10)
 
 
+class Backlight(unittest.TestCase):
+    def test_backlight_edits_match_swarm(self):
+        # capture 13b: snake, heartbeat, brightness 0 then 100, speed 0 then 100
+        from kb7.settings import Backlight
+        f = [bytes.fromhex(h) for h in RAW["11_13b"]]
+        b = Backlight.decode(f[0])
+        self.assertEqual((b.mode_name, b.speed, b.brightness), ("snake", 6, 0x32))
+        steps = [dict(mode="heartbeat"), dict(brightness=0), dict(brightness=99),
+                 dict(speed=1), dict(speed=11)]
+        for want, kw in zip(f[1:], steps):
+            got = Backlight.decode(b.raw).encode(**kw)
+            self.assertEqual(got, want, kw)
+            b = Backlight.decode(got)
+
+
 class Catalog(unittest.TestCase):
     # Swarm II placing Steam, eight CS2 tiles and three Streamlabs tiles (capture 12)
     CAPTURED = [

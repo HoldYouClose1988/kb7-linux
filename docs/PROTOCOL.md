@@ -351,9 +351,16 @@ the dial only reports turns as vendor events `03 00 cc 01` (right) / `03 00 cc f
 (left), and Swarm II skips the track itself (confirmed by writing it from Linux). Other entries (factory `04 03`, `02 03`, `03 03`,
 `0b 08`, `01 08`, `08 0b`) belong to the dial button and action bar.
 
-### 7.6 Backlight, report 0x11 (partly decoded)
+### 7.6 Backlight, report 0x11 (effect, speed, brightness confirmed)
 
-`11 5c 01 <profile> <mode> 06 <brightness?> <?> 01 00`, then 7 rows of 48 bytes
+This is the onboard effect, shown when no program is streaming lighting
+(section 8). The length field is 2 bytes (`5c 01` = 348).
+
+`11 5c 01 <profile> <mode> <speed> <brightness> <?> 01 00`. Swarm II captures:
+mode `06` = Snake, `08` = Heartbeat, `01` = static, factory `0a`; `0b` also seen.
+Speed slider 0 -> `01`, 100 -> `0b` (factory `06`). Brightness slider 0 -> `00`,
+100 -> `63` (factory `32`, `64` also seen). The other effect numbers are not mapped
+yet. After the header come 7 rows of 48 bytes
 (three 16-byte groups per row). Factory mode `0a` with rainbow-like values in groups
 1-2 and `ff` in group 3. Static red: mode `01`, byte 6 `64` -> `63`, byte 7 `09` -> `0b`,
 group 1 = `80`, group 2 = `00`, group 3 unchanged `ff`. A later write changed the mode

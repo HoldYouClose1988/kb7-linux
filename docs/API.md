@@ -38,6 +38,7 @@ KB7(transport)               # or pass a transport (HidrawTransport(path) / Fake
 | `kb.wheel(p)` | `Wheel` | dial actions |
 | `kb.overall_actuation()` / `kb.set_overall_actuation(p, v)` | | per-profile overall actuation |
 | `kb.set_profile_name(p, name)` | `None` | |
+| `kb.set_backlight(profile, mode=, speed=, brightness=)` | | onboard effect (snake, heartbeat, static, ...), speed 1-11, brightness 0-100 |
 | `kb.set_display(brightness=, timeout=)` | | screen brightness 20-100 %, timeout 0 (never) to 30 min |
 | `kb.misc()` / `kb.write_misc(report)` | | raw display report 0x0d |
 | `kb.push_mixer([(name, volume), ...])` | `None` | live volume-mixer data on the screen |
