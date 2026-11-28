@@ -239,6 +239,10 @@ class KB7:
     def misc(self) -> Misc:
         return Misc.decode(self.read_global(0x0D))
 
+    def set_display(self, brightness: int | None = None, timeout: int | None = None) -> None:
+        """Screen brightness (percent, 20-100) and/or timeout (minutes, 0 = never, max 30)."""
+        self.write_misc(self.misc().with_display(brightness, timeout))
+
     def write_misc(self, report: bytes) -> None:
         """Write report 0x0d (no checksum; see settings.Misc)."""
         Misc.decode(report)

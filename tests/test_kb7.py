@@ -150,6 +150,18 @@ class Widgets(unittest.TestCase):
         self.assertEqual(encode_widget_values([(3, 9, 1)]), FIX["a3count"])
 
 
+class Display(unittest.TestCase):
+    def test_display_matches_swarm(self):
+        from kb7.settings import Misc
+        base = Misc.decode(bytes.fromhex("0d141e0a000f64") + bytes(13))
+        self.assertEqual(base.screen_timeout, 30)
+        self.assertEqual(base.screen_brightness, 100)
+        self.assertEqual(base.with_display(brightness=20).hex(), "0d141e02000f64" + "00" * 13)
+        self.assertEqual(base.with_display(brightness=60, timeout=0).hex(), "0d140006000f64" + "00" * 13)
+        with self.assertRaises(ValueError):
+            base.with_display(brightness=10)
+
+
 class Catalog(unittest.TestCase):
     # Swarm II placing Steam, eight CS2 tiles and three Streamlabs tiles (capture 12)
     CAPTURED = [

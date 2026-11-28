@@ -44,6 +44,9 @@ def main(argv=None) -> int:
     fr = sub.add_parser("factory-reset", help="restore factory settings (firmware 1.41)")
     fr.add_argument("--profile", type=int, action="append", help="limit to profile(s)")
     fr.add_argument("--yes", action="store_true")
+    dp = sub.add_parser("display", help="screen brightness (20-100) and timeout (minutes, 0 = never)")
+    dp.add_argument("--brightness", type=int)
+    dp.add_argument("--timeout", type=int)
     sub.add_parser("tiles", help="list every tile the driver can place (kb7.catalog)")
     wg = sub.add_parser("widget", help="put a tile in a screen cell (see 'kb7ctl tiles')")
     wg.add_argument("cell", type=int)
@@ -131,6 +134,12 @@ def main(argv=None) -> int:
                 return 1
             written = kb.factory_reset(profiles)
             print("reset:", ", ".join(written) or "nothing (already factory)")
+        elif a.cmd == "display":
+            if a.brightness is not None or a.timeout is not None:
+                kb.set_display(a.brightness, a.timeout)
+            m = kb.misc()
+            print(f"brightness {m.screen_brightness} %, timeout "
+                  + (f"{m.screen_timeout} min" if m.screen_timeout else "never"))
         elif a.cmd == "widget":
             kb.place_widget(a.cell, int(a.type, 0) if a.type[0].isdigit() else a.type, a.tile_id)
             print("placed")

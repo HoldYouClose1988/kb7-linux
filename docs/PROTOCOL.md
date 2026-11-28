@@ -360,12 +360,13 @@ group 1 = `80`, group 2 = `00`, group 3 unchanged `ff`. A later write changed th
 to `0b`. The colour encoding is not understood yet: a capture with other colours is
 needed.
 
-### 7.7 Misc / display, report 0x0d (partly decoded)
+### 7.7 Display settings, report 0x0d (confirmed)
 
-`0d 14 <a> <b> 00 0f 64 00 ...` (20 bytes, no checksum). Changing the screen
-brightness and timeout in Swarm II changed `a` (`00` -> `0f` -> `05`) and `b`
-(`08` -> `06` -> `02` -> `0a`). `b` behaves like a 0-10 brightness level and `a` like
-the timeout, but this is not confirmed.
+`0d 14 <timeout> <brightness> 00 0f 64 00 ...` (20 bytes, no checksum).
+`timeout` is minutes, 0 = never (Swarm II offers 0 to 30). `brightness` is tens of
+percent: Swarm II 20 % sent `02`, 60 % `06`, 100 % `0a`. Factory is `00 08`.
+Swarm II writes the whole report and waits for status `05 01 00 00`. Bytes 5-6
+(`0f 64`) did not change and are unknown.
 
 ## 8. Live lighting stream, interface 1 (confirmed)
 

@@ -38,7 +38,8 @@ KB7(transport)               # or pass a transport (HidrawTransport(path) / Fake
 | `kb.wheel(p)` | `Wheel` | dial actions |
 | `kb.overall_actuation()` / `kb.set_overall_actuation(p, v)` | | per-profile overall actuation |
 | `kb.set_profile_name(p, name)` | `None` | |
-| `kb.misc()` / `kb.write_misc(report)` | | display settings (partly decoded) |
+| `kb.set_display(brightness=, timeout=)` | | screen brightness 20-100 %, timeout 0 (never) to 30 min |
+| `kb.misc()` / `kb.write_misc(report)` | | raw display report 0x0d |
 | `kb.push_mixer([(name, volume), ...])` | `None` | live volume-mixer data on the screen |
 
 Profiles are numbered 0-4. Profile names come from `profile_names()`.
@@ -128,8 +129,8 @@ w.actions[1], w.actions[2] = WheelAction(0x0f, 0x08), WheelAction(0x0e, 0x08)  #
 kb.write(w.encode())
 
 kb.set_profile_name(0, "Gaming")       # max 19 ASCII chars
-m = kb.misc()                          # 0x0d; m.display_a / m.display_b (timeout/brightness?)
-kb.write_misc(m.with_bytes(b3=0x0a))   # raw edit, no checksum on this report
+kb.set_display(brightness=60, timeout=5)   # 60 %, off after 5 minutes (0 = never)
+m = kb.misc()                          # m.screen_brightness, m.screen_timeout
 
 kb.push_mixer([("SystemVolume", 80), ("Firefox", 100)])   # live volume-mixer entries
 ```

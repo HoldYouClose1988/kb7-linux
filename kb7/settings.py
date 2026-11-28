@@ -54,9 +54,13 @@ MISC_ID, MISC_SIZE = 0x0D, 20
 
 @dataclass
 class Misc:
-    """Report 0x0d. Bytes 2 and 3 changed when the screen timeout and screen
-    brightness were changed in Swarm II (factory 00 08; values seen 0f/05 and
-    06/02/0a). Which byte is which is not pinned down; the rest is unknown."""
+    """Report 0x0d, display settings (no checksum).
+
+    Byte 2 is the screen timeout in minutes (0 = never, up to 30 in Swarm II).
+    Byte 3 is the screen brightness in tens of percent (2 = 20 % ... 10 = 100 %;
+    Swarm II's slider goes from 20 to 100). Factory: 00 08 (never, 80 %).
+    Confirmed with Swarm II at 20/60/100 % and 0/30 min. Bytes 5-6 (0f 64) are
+    unknown."""
 
     raw: bytes
 
@@ -74,6 +78,29 @@ class Misc:
     @property
     def display_b(self) -> int:
         return self.raw[3]
+
+    @property
+    def screen_timeout(self) -> int:
+        """Minutes before the screen turns off; 0 = never."""
+        return self.raw[2]
+
+    @property
+    def screen_brightness(self) -> int:
+        """Percent, 20-100 in steps of 10."""
+        return self.raw[3] * 10
+
+    def with_display(self, brightness: int | None = None, timeout: int | None = None) -> bytes:
+        """Copy with brightness (percent, 20-100, rounded to tens) and/or timeout (minutes, 0-30)."""
+        b = bytearray(self.raw)
+        if brightness is not None:
+            if not 20 <= brightness <= 100:
+                raise ValueError("brightness is 20-100 %")
+            b[3] = round(brightness / 10)
+        if timeout is not None:
+            if not 0 <= timeout <= 30:
+                raise ValueError("timeout is 0 (never) to 30 minutes")
+            b[2] = timeout
+        return bytes(b)
 
     def with_bytes(self, **offsets: int) -> bytes:
         """Return a copy with raw bytes changed, e.g. with_bytes(b3=0x0a). No checksum."""
