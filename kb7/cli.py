@@ -44,6 +44,13 @@ def main(argv=None) -> int:
     fr = sub.add_parser("factory-reset", help="restore factory settings (firmware 1.41)")
     fr.add_argument("--profile", type=int, action="append", help="limit to profile(s)")
     fr.add_argument("--yes", action="store_true")
+    wg = sub.add_parser("widget", help="put a live widget in a screen cell (cpu, ram, gpu_temp, countdown)")
+    wg.add_argument("cell", type=int)
+    wg.add_argument("type", help="widget name or type number")
+    wv = sub.add_parser("widget-value", help="show a value on a live widget")
+    wv.add_argument("cell", type=int)
+    wv.add_argument("value", type=int)
+    wv.add_argument("state", type=int, nargs="?", default=0)
     sub.add_parser("listen", help="print decoded input events until Ctrl+C")
     a = ap.parse_args(argv)
 
@@ -113,6 +120,12 @@ def main(argv=None) -> int:
                 return 1
             written = kb.factory_reset(profiles)
             print("reset:", ", ".join(written) or "nothing (already factory)")
+        elif a.cmd == "widget":
+            kb.place_widget(a.cell, int(a.type, 0) if a.type[0].isdigit() else a.type)
+            print("placed")
+        elif a.cmd == "widget-value":
+            kb.push_widget_values([(a.cell, a.value, a.state)])
+            print("sent")
         elif a.cmd == "listen":
             print("listening; Ctrl+C to stop")
             try:

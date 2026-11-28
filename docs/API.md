@@ -153,6 +153,18 @@ This is the same live stream Swarm II uses for custom colours. `LED_POSITIONS`
 lists the grid cells that have an LED (row 6 is the light bar).
 `kb7ctl light 0 0 255` does it from the shell.
 
+## Live widgets
+
+```python
+kb.place_widget(3, "cpu")                 # cell 3 becomes a CPU widget
+kb.push_widget_values([(3, 42)])          # it shows 42
+kb.push_widget_values([(3, 7, 1)])        # value 7, status image 1
+```
+
+Widget names: `cpu`, `ram`, `gpu_temp`, `countdown`, `media` (see
+`kb7.screen.WIDGETS`). Values are any integer; send a new one whenever it changes.
+`kb7ctl widget 3 cpu` and `kb7ctl widget-value 3 42` do the same from the shell.
+
 ## Custom background
 
 ```python

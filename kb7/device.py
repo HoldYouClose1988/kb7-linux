@@ -248,6 +248,32 @@ class KB7:
         """Show (app name, volume) entries in the screen's volume mixer (live data)."""
         self.t.set_feature(encode_mixer(apps))
 
+    # ---- live widgets ---------------------------------------------------------
+
+    def place_widget(self, cell: int, widget: str | int) -> None:
+        """Put a live widget (e.g. "cpu") in a screen cell (report 0x35)."""
+        from .screen import WIDGETS
+        t = WIDGETS[widget] if isinstance(widget, str) else widget
+        self.t.set_feature(encode_cell_mode(cell, 1, 0, tile_type=t))
+        time.sleep(self.WRITE_SETTLE)
+
+    def push_widget_values(self, values, stream_transport=None) -> None:
+        """Send values to widgets: [(cell, value), (cell, value, state), ...].
+
+        The keyboard shows them until the next update; Swarm II sends one roughly
+        every second. Not acknowledged by the keyboard.
+        """
+        from .live import WIDGET_MAX, encode_widget_values
+        values = list(values)
+        t = stream_transport or self._stream()
+        try:
+            for i in range(0, len(values), WIDGET_MAX):
+                t.write(b"\x00" + encode_widget_values(values[i:i + WIDGET_MAX]))
+                time.sleep(0.05)
+        finally:
+            if stream_transport is None:
+                t.close()
+
     # ---- live lighting ---------------------------------------------------------
 
     def _stream(self):

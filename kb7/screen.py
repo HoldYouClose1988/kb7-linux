@@ -162,15 +162,29 @@ class ScreenKeys:
         return seal(b)
 
 
-def encode_cell_mode(cell: int, mode: int = MODE_REMAP, tile_id: int = 0) -> bytes:
+# Widget types for report 0x35 / layout cells (firmware 1.41, from Swarm II captures).
+WIDGETS = {
+    "cpu": 0x3A,             # CPU usage %, value pushed by the PC
+    "ram": 0x41,             # RAM usage %
+    "gpu_temp": 0x37,        # GPU temperature
+    "countdown": 0x46,       # countdown timer
+    "media": 0x45,           # media controls (3x1)
+    # factory top row on page 1
+    "lock_pc": 0x3B, "screenshot": 0x3E, "volume": 0x48,
+}
+
+
+def encode_cell_mode(cell: int, mode: int = MODE_REMAP, tile_id: int = 0,
+                     tile_type: int = CELL_CUSTOM) -> bytes:
     """Report 0x35: turn a cell into a custom tile.
 
-    Layout: 35 0c <mode> <cell> 01 00 <type 05> 00 <tile id> 00 <sum16>
+    Layout: 35 0c <mode> <cell> 01 00 <type> 00 <tile id> 00 <sum16>
     Captured from Swarm II:
         remap key on cell 3:   35 0c 01 03 01 00 05 00 00 00 4b 00
         macro tile on cell 2:  35 0c 03 02 01 00 05 00 02 00 4e 00
-    The keyboard then marks the cell as type 5 in the layout (0x25) by itself.
+        CPU widget on cell 0:  35 0c 01 00 01 00 3a 00 00 00 7d 00
+    The keyboard then updates the cell in the layout (0x25) by itself.
     """
     b = bytearray(12)
-    b[0], b[2], b[3], b[4], b[6], b[8] = CELL_MODE_ID, mode, cell, 1, CELL_CUSTOM, tile_id
+    b[0], b[2], b[3], b[4], b[6], b[8] = CELL_MODE_ID, mode, cell, 1, tile_type, tile_id
     return seal(b)

@@ -15,3 +15,33 @@ def encode_mixer_entry(name: str, volume: int, index: int = 1) -> bytes:
     """Build a single-entry report 0x28, e.g. ("SystemVolume", 100). See settings.encode_mixer."""
     from .settings import encode_mixer
     return encode_mixer([(name, volume)])
+
+
+# ---- widget values (stream interface, "a3" messages) -------------------------
+
+WIDGET_NUMBER = 0x0B         # entry kind for numeric widgets (CPU %, temperature, countdown)
+WIDGET_PACKET = 64
+WIDGET_ENTRY = 9
+WIDGET_MAX = (WIDGET_PACKET - 3) // WIDGET_ENTRY   # 6 entries per message
+
+
+def encode_widget_values(values) -> bytes:
+    """One 64-byte message updating up to 6 screen widgets.
+
+    `values` is a list of (cell, value) or (cell, value, state) tuples. Format:
+        a3 00 <count>, then per widget: 01 <cell> 0b <state> 00 <value u32 LE>
+    `state` selects the widget's status image (0 normal); a countdown sent 1-4 as
+    it ran down. Captured: CPU 2 % on cell 0, GPU 35 C on cell 2, RAM 20 % on cell 1:
+        a3 00 03 01 00 0b 00 00 02 00 00 00 01 02 0b 00 00 23 00 00 00 01 01 0b 00 00 14 ...
+    """
+    values = list(values)
+    if not 1 <= len(values) <= WIDGET_MAX:
+        raise ValueError(f"1 to {WIDGET_MAX} widget values per message")
+    b = bytearray(WIDGET_PACKET)
+    b[0], b[2] = 0xA3, len(values)
+    for i, v in enumerate(values):
+        cell, value, state = (v + (0,))[:3] if len(v) == 2 else v
+        off = 3 + WIDGET_ENTRY * i
+        b[off:off + 5] = bytes([0x01, cell, WIDGET_NUMBER, state, 0])
+        b[off + 5:off + 9] = int(value).to_bytes(4, "little", signed=False)
+    return bytes(b)

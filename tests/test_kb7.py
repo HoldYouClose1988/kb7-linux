@@ -18,7 +18,7 @@ PER_PROFILE = {"20", "21", "22", "23", "25", "26", "27", "29", "2b", "2c", "2d",
 class Framing(unittest.TestCase):
     def test_every_captured_report_has_valid_checksum(self):
         for key, data in FIX.items():
-            if key.split("_")[0] in ("09", "0d", "06"):
+            if key.split("_")[0] in ("09", "0d", "06") or key.startswith("a3"):
                 continue   # these short status reports carry no checksum
             with self.subTest(report=key):
                 protocol.check(data)
@@ -138,6 +138,16 @@ class SwarmWritesReproduced(unittest.TestCase):
         e = keys.entries[2]
         self.assertEqual((e.kind, e.label, e.tag), (0x07, "T AWP weap", 1))
         self.assertEqual(keys.encode(), FIX["29macro"])
+
+
+class Widgets(unittest.TestCase):
+    def test_place_cpu_widget(self):
+        self.assertEqual(encode_cell_mode(0, 1, 0, tile_type=0x3A), FIX["w35cpu"])
+
+    def test_widget_values_match_swarm(self):
+        from kb7.live import encode_widget_values
+        self.assertEqual(encode_widget_values([(0, 2), (2, 0x23), (1, 0x14)]), FIX["a3three"])
+        self.assertEqual(encode_widget_values([(3, 9, 1)]), FIX["a3count"])
 
 
 class Lighting(unittest.TestCase):

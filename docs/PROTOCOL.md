@@ -213,7 +213,33 @@ Swarm II keeps the screen's volume mixer current with feature report `0x28`
 ("SystemVolume", "Mozilla Firefox"). The keyboard answers with vendor event
 `03 00 31 00 ...`.
 
-### 6.5 Background image upload (confirmed)
+### 6.5 Live widgets (decoded)
+
+Widgets such as CPU usage are placed like custom tiles, with report 0x35 carrying the
+widget type in the type byte:
+
+```
+35 0c 01 <cell> 01 00 <type> 00 00 00 <sum16>
+```
+
+Types seen: CPU `3a`, RAM `41`, GPU temperature `37`, countdown `46`, media controls
+`45` (3x1). The factory top row uses `3b` (lock), `3e` (screenshot) and `48` (volume).
+
+The PC then sends the values over **interface 1**, about once a second and only when
+something changed, as unacknowledged 64-byte messages:
+
+```
+a3 00 <count>  then per widget:  01 <cell> 0b <state> 00 <value, u32 LE>
+```
+
+Up to 6 widgets per message. Captured: `a3 00 03 | 01 00 0b 00 00 02.. | 01 02 0b 00 00 23..
+| 01 01 0b 00 00 14..` = CPU 2 % (cell 0), GPU 35 °C (cell 2), RAM 20 % (cell 1). A
+10-second countdown on cell 3 sent values 10 to 0 with `state` rising 0 to 4.
+Kind `02` instead of `0b` appeared for the volume widget, and messages starting
+`a3 00 01 00 ...` (e.g. `00 00 0d 5e 00 01 00 5e`, `00 03 0e 00 64 64`) are other
+updates not decoded yet.
+
+### 6.6 Background image upload (confirmed)
 
 Setting a custom background in Swarm II streamed the image over **interface 1**
 (the 64-byte OUT channel, report-less), not as feature reports:
