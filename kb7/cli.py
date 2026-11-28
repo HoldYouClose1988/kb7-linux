@@ -44,15 +44,26 @@ def main(argv=None) -> int:
     fr = sub.add_parser("factory-reset", help="restore factory settings (firmware 1.41)")
     fr.add_argument("--profile", type=int, action="append", help="limit to profile(s)")
     fr.add_argument("--yes", action="store_true")
-    wg = sub.add_parser("widget", help="put a live widget in a screen cell (cpu, ram, gpu_temp, countdown)")
+    sub.add_parser("tiles", help="list every tile the driver can place (kb7.catalog)")
+    wg = sub.add_parser("widget", help="put a tile in a screen cell (see 'kb7ctl tiles')")
     wg.add_argument("cell", type=int)
-    wg.add_argument("type", help="widget name or type number")
+    wg.add_argument("type", help="tile name (cpu, cs2_health, obs_record, ...) or type number")
+    wg.add_argument("tile_id", type=lambda x: int(x, 0), nargs="?", help="tile id (default from the catalog)")
     wv = sub.add_parser("widget-value", help="show a value on a live widget")
     wv.add_argument("cell", type=int)
     wv.add_argument("value", type=int)
     wv.add_argument("state", type=int, nargs="?", default=0)
+    wv.add_argument("--kind", type=lambda x: int(x, 0), default=0x0B,
+                    help="entry kind: 0x0b number (default), 0x02 on/off status")
     sub.add_parser("listen", help="print decoded input events until Ctrl+C")
     a = ap.parse_args(argv)
+
+    if a.cmd == "tiles":
+        from .catalog import TILES
+        for t in TILES:
+            live = "live" if t.live else ""
+            print(f"{t.name:26} type 0x{t.type:02x} id {t.tile_id:<3} {t.size}  {live:4}  {t.group}: {t.label}")
+        return 0
 
     if a.cmd == "nodes":
         for role, n in find_nodes().items():
@@ -121,10 +132,10 @@ def main(argv=None) -> int:
             written = kb.factory_reset(profiles)
             print("reset:", ", ".join(written) or "nothing (already factory)")
         elif a.cmd == "widget":
-            kb.place_widget(a.cell, int(a.type, 0) if a.type[0].isdigit() else a.type)
+            kb.place_widget(a.cell, int(a.type, 0) if a.type[0].isdigit() else a.type, a.tile_id)
             print("placed")
         elif a.cmd == "widget-value":
-            kb.push_widget_values([(a.cell, a.value, a.state)])
+            kb.push_widget_values([(a.cell, a.value, a.state, a.kind)])
             print("sent")
         elif a.cmd == "listen":
             print("listening; Ctrl+C to stop")

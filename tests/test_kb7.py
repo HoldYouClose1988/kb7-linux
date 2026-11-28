@@ -150,6 +150,51 @@ class Widgets(unittest.TestCase):
         self.assertEqual(encode_widget_values([(3, 9, 1)]), FIX["a3count"])
 
 
+class Catalog(unittest.TestCase):
+    # Swarm II placing Steam, eight CS2 tiles and three Streamlabs tiles (capture 12)
+    CAPTURED = [
+        (0, "steam", "350c0100010042000000850000"),
+        (1, "cs2_rounds_won", "350c01010100" "3d000100820000"),
+        (2, "cs2_rounds_lost", "350c01020100" "3d000200840000"),
+        (3, "cs2_equipped", "350c01030100" "3d0007008a0000"),
+        (4, "cs2_ammo", "350c01040100" "3d000a008e0000"),
+        (5, "cs2_health", "350c01050100" "3d000300880000"),
+        (6, "cs2_armour", "350c01060100" "3d0005008b0000"),
+        (7, "cs2_kda", "350c01070100" "3d0008008f0000"),
+        (8, "cs2_played", "350c01080100" "3d000000880000"),
+        (9, "streamlabs_stream", "350c01090100" "44000000900000"),
+        (10, "streamlabs_record", "350c010a0100" "44000100920000"),
+        (11, "streamlabs_save_replay", "350c010b0100" "44000200940000"),
+    ]
+
+    def test_third_party_tiles_match_swarm(self):
+        from kb7.catalog import lookup
+        for cell, name, hexstr in self.CAPTURED:
+            t, tid = lookup(name)
+            self.assertEqual(encode_cell_mode(cell, 1, tid, tile_type=t).hex(), hexstr[:24], name)
+
+    def test_place_widget_by_name_and_app_id(self):
+        kb = KB7(FakeTransport())
+        kb.WRITE_SETTLE = 0
+        kb.place_widget(4, "cs2_ammo")
+        kb.place_widget(5, 3109)
+        kb.place_widget(6, (0x3D, 10))
+        sent = [r for r in kb.t.writes if r[0] == 0x35]
+        self.assertEqual([r[3] for r in sent], [4, 5, 6])
+        self.assertEqual({r[6] for r in sent}, {0x3D})
+        self.assertEqual({r[8] for r in sent}, {10})
+
+    def test_status_entry_matches_swarm(self):
+        from kb7.live import WIDGET_STATUS, encode_widget_values
+        b = encode_widget_values([(9, 0, 0, WIDGET_STATUS)])
+        self.assertEqual(b[:12].hex(), "a300010109020000000000" "00")
+
+    def test_names_unique(self):
+        from kb7.catalog import TILES
+        self.assertEqual(len({t.name for t in TILES}), len(TILES))
+        self.assertEqual(len({(t.type, t.tile_id) for t in TILES}), len(TILES))
+
+
 class Lighting(unittest.TestCase):
     def test_red_frame_matches_swarm(self):
         from kb7.lighting import Frame, frame_packets

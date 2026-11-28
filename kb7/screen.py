@@ -163,15 +163,14 @@ class ScreenKeys:
 
 
 # Widget types for report 0x35 / layout cells (firmware 1.41, from Swarm II captures).
-WIDGETS = {
-    "cpu": 0x3A,             # CPU usage %, value pushed by the PC
-    "ram": 0x41,             # RAM usage %
-    "gpu_temp": 0x37,        # GPU temperature
-    "countdown": 0x46,       # countdown timer
-    "media": 0x45,           # media controls (3x1)
-    # factory top row on page 1
-    "lock_pc": 0x3B, "screenshot": 0x3E, "volume": 0x48,
-}
+# name -> firmware tile type, kept for older code. The full list, with tile ids
+# for third-party tiles, is kb7.catalog.TILES.
+def _widgets():
+    from .catalog import TILES
+    return {t.name: t.type for t in TILES if t.tile_id == 0 and t.type != CELL_CUSTOM}
+
+
+WIDGETS = _widgets()
 
 
 def encode_cell_mode(cell: int, mode: int = MODE_REMAP, tile_id: int = 0,

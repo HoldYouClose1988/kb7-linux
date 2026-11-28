@@ -20,6 +20,9 @@ def encode_mixer_entry(name: str, volume: int, index: int = 1) -> bytes:
 # ---- widget values (stream interface, "a3" messages) -------------------------
 
 WIDGET_NUMBER = 0x0B         # entry kind for numeric widgets (CPU %, temperature, countdown)
+WIDGET_STATUS = 0x02         # on/off status tiles; Swarm II sends value 0 to an idle
+                             # Streamlabs Stream tile (cell 9 in capture 12)
+WIDGET_PROGRESS = 0x04       # seen on the media tile only; layout not decoded
 WIDGET_PACKET = 64
 WIDGET_ENTRY = 9
 WIDGET_MAX = (WIDGET_PACKET - 3) // WIDGET_ENTRY   # 6 entries per message
@@ -33,6 +36,8 @@ def encode_widget_values(values) -> bytes:
     `state` selects the widget's status image (0 normal); a countdown sent 1-4 as
     it ran down. Captured: CPU 2 % on cell 0, GPU 35 C on cell 2, RAM 20 % on cell 1:
         a3 00 03 01 00 0b 00 00 02 00 00 00 01 02 0b 00 00 23 00 00 00 01 01 0b 00 00 14 ...
+    A 4-tuple (cell, value, state, kind) sets the kind byte; Swarm II sends
+    kind 0x02 to status tiles: a3 00 01 01 09 02 00 00 00 00 00 00
     """
     values = list(values)
     if not 1 <= len(values) <= WIDGET_MAX:
@@ -40,8 +45,9 @@ def encode_widget_values(values) -> bytes:
     b = bytearray(WIDGET_PACKET)
     b[0], b[2] = 0xA3, len(values)
     for i, v in enumerate(values):
-        cell, value, state = (v + (0,))[:3] if len(v) == 2 else v
+        v = tuple(v) + (0, WIDGET_NUMBER)[len(v) - 2:]
+        cell, value, state, kind = v[:4]
         off = 3 + WIDGET_ENTRY * i
-        b[off:off + 5] = bytes([0x01, cell, WIDGET_NUMBER, state, 0])
+        b[off:off + 5] = bytes([0x01, cell, kind, state, 0])
         b[off + 5:off + 9] = int(value).to_bytes(4, "little", signed=False)
     return bytes(b)

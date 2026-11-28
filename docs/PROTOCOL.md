@@ -225,6 +225,24 @@ widget type in the type byte:
 Types seen: CPU `3a`, RAM `41`, GPU temperature `37`, countdown `46`, media controls
 `45` (3x1). The factory top row uses `3b` (lock), `3e` (screenshot) and `48` (volume).
 
+Byte 8 is a tile id that picks one tile inside a family type. Swarm II's own
+table (app id → type, id) gives the families below; the full list is
+`kb7/catalog.py`. Checked against capture 12: Steam, the eight CS2 tiles shown,
+and the three Streamlabs tiles.
+
+| Family | Type | Tile ids |
+|---|---|---|
+| Steam | `42` | 0 |
+| Counter-Strike 2 | `3d` | Played 0, RoundsWon 1, RoundsLost 2, Health 3, Armour 5, Equipped 7, KDA 8, Ammo 10 |
+| OBS | `43` | Stream 0, Pause Record 1, Record 2, Filter 3, Profile 4, (3410) 5, Scene 6, ScreenShot 7, Studio Mode 9 |
+| OBS launcher | `4b` | 0 |
+| Streamlabs | `44` | Stream 0, Record 1, Save Replay 2 |
+| Discord | `36` | Join/Leave Voice 1, Mute Mic 2, Mute Audio 3, Push To Talk 4, Switch Channels 8 |
+| PC functions | `05` | remap 0, hotkey 1, macro 2, file 3, folder 4, website 5, app 6 |
+
+Not found yet: Discord launcher, CS2 Headshot / Weapons / Armour Display, OBS
+Share Screen. The CS2 ids are not app id − 3100 (Health is 3, not 4).
+
 The PC then sends the values over **interface 1**, about once a second and only when
 something changed, as unacknowledged 64-byte messages:
 
@@ -237,7 +255,8 @@ Up to 6 widgets per message. Captured: `a3 00 03 | 01 00 0b 00 00 02.. | 01 02 0
 10-second countdown on cell 3 sent values 10 to 0 with `state` rising 0 to 4.
 The colour is set by `state`, not by the value (tested from Linux on a CPU widget:
 value 10 with state 2 showed red, value 99 with state 0 showed white).
-Kind `02` instead of `0b` appeared for the volume widget, and messages starting
+Kind `02` instead of `0b` is sent to on/off tiles (value 0 to an idle Streamlabs
+Stream tile, and to cell 2 in earlier captures); kind `04` appeared once on the media tile, and messages starting
 `a3 00 01 00 ...` (e.g. `00 00 0d 5e 00 01 00 5e`, `00 03 0e 00 64 64`) are other
 updates not decoded yet.
 

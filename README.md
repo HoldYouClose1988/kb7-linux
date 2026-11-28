@@ -26,6 +26,7 @@ AI assistant at [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTO
 | Dynamic input pairing | matches Swarm II's writes, not yet tested from Linux |
 | Dial actions (onboard or as raw PC events), profile names, volume mixer data | working, tested |
 | Live widgets (CPU, RAM, GPU temp, countdown) with your own values | working, tested |
+| Third-party tiles (Steam, CS2, OBS, Streamlabs, Discord): place and feed values | ids from Swarm II's table; Steam, CS2, Streamlabs checked against a capture |
 | Display brightness / timeout | raw access, meaning partly decoded |
 | Per-LED RGB lighting | working, tested (one frame sticks) |
 | Onboard lighting modes (0x11) | partly decoded |

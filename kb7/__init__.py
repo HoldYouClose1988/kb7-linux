@@ -9,11 +9,13 @@ from .events import Event
 from .keys import (DynamicInput, HallModes, KeyActuation, PrimaryLayer, matrix_index,
                    usage)
 from .settings import Misc, Wheel, WheelAction
+from .catalog import TILES, Tile
 from .screen import Cell, ScreenKey, ScreenKeys, ScreenLayout, Slot
 from .transport import FakeTransport, HidrawTransport, find_nodes
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 __all__ = [
+    "TILES", "Tile",
     "KB7", "Event", "Cell", "PrimaryLayer", "KeyActuation", "HallModes", "DynamicInput",
     "Wheel", "WheelAction", "Misc", "usage", "matrix_index", "ScreenLayout", "ScreenKeys", "ScreenKey", "Slot",
     "FakeTransport", "HidrawTransport", "find_nodes",

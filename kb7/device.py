@@ -250,15 +250,25 @@ class KB7:
 
     # ---- live widgets ---------------------------------------------------------
 
-    def place_widget(self, cell: int, widget: str | int) -> None:
-        """Put a live widget (e.g. "cpu") in a screen cell (report 0x35)."""
-        from .screen import WIDGETS
-        t = WIDGETS[widget] if isinstance(widget, str) else widget
-        self.t.set_feature(encode_cell_mode(cell, 1, 0, tile_type=t))
+    def place_widget(self, cell: int, widget, tile_id: int | None = None) -> None:
+        """Put a tile in a screen cell (report 0x35).
+
+        `widget` is a name from kb7.catalog.TILES ("cpu", "cs2_health",
+        "obs_record", ...), a Tile, a Swarm II app id (>= 1000), a firmware type,
+        or a (type, tile_id) pair. `tile_id` overrides the catalog's id.
+        """
+        from .catalog import lookup
+        t, tid = lookup(widget)
+        if tile_id is not None:
+            tid = tile_id
+        self.t.set_feature(encode_cell_mode(cell, 1, tid, tile_type=t))
         time.sleep(self.WRITE_SETTLE)
 
     def push_widget_values(self, values, stream_transport=None) -> None:
-        """Send values to widgets: [(cell, value), (cell, value, state), ...].
+        """Send values to widgets: [(cell, value), (cell, value, state), (cell, value, state, kind)].
+
+        kind defaults to 0x0b (number). Swarm II uses 0x02 for on/off status
+        tiles such as Stream/Record (see kb7.live).
 
         The keyboard shows them until the next update; Swarm II sends one roughly
         every second. Not acknowledged by the keyboard.

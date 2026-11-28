@@ -161,11 +161,40 @@ kb.push_widget_values([(3, 42)])          # it shows 42
 kb.push_widget_values([(3, 7, 2)])        # value 7, shown red (state picks the colour)
 ```
 
-Widget names: `cpu`, `ram`, `gpu_temp`, `countdown`, `media` (see
-`kb7.screen.WIDGETS`). Values are any integer; send a new one whenever it changes. The optional `state`
+Values are any integer; send a new one whenever it changes. The optional `state`
 sets the widget's colour independently of the value (0 = white/normal, 2 = red on
 the CPU widget).
 `kb7ctl widget 3 cpu` and `kb7ctl widget-value 3 42` do the same from the shell.
+
+### Tile catalog, including third-party tiles
+
+`kb7.catalog.TILES` lists every tile Swarm II can place whose firmware type is
+known: PC performance, shortcuts, Steam, Counter-Strike 2, OBS, Streamlabs and
+Discord. Each `Tile` has `name`, `type`, `tile_id`, `size`, `live` and Swarm II's
+`app_id`. `kb7ctl tiles` prints the list.
+
+```python
+kb.place_widget(5, "cs2_health")          # by name
+kb.place_widget(5, 3104)                  # by Swarm II app id (same tile)
+kb.place_widget(5, (0x3D, 3))             # by firmware (type, tile id)
+kb.push_widget_values([(5, 87)])          # your program supplies the value
+
+from kb7.live import WIDGET_STATUS
+kb.place_widget(9, "obs_record")
+kb.push_widget_values([(9, 1, 0, WIDGET_STATUS)])   # on/off tiles use kind 0x02
+```
+
+On Windows, Swarm II feeds these tiles from the apps (CS2 game-state data,
+obs-websocket, Streamlabs, Discord). This driver only talks to the keyboard, so on
+Linux your program reads the app and pushes the values. The tile ids for Steam,
+eight CS2 tiles and the three Streamlabs tiles were checked against a Swarm II
+capture; the rest come from Swarm II's table and have not been placed from Linux
+yet. What the keyboard sends back when a third-party tile is tapped is not decoded
+yet; watch `kb.events()`. `kb7.catalog.CS2_WEAPONS` is Swarm II's icon order for
+the Equipped tile (unverified).
+
+Tiles use 1x1, 2x1 or 3x1 slots on the 3-wide grid; nothing larger exists. For
+full-screen pictures use the custom background below.
 
 ## Custom background
 
