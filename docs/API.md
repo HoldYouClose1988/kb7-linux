@@ -4,6 +4,11 @@ A compact reference for writing programs against the `kb7` library. It is
 written so a person or an AI assistant can build tools on it without reading the
 source. Python 3.9+, Linux only, no third-party dependencies.
 
+For a complete program built on it, see [`app/`](../app/README.md):
+`app/kb7app/service.py` (live widgets, tile and dial commands, volume mixer both
+ways, live lighting with PC mode and frame recovery, reconnects) and
+`app/kb7app/gui/` (GTK settings window).
+
 ## Requirements
 
 * Keyboard: Turtle Beach Command Series KB7, USB `10f5:5038`, firmware 1.41.

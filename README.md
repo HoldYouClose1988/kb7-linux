@@ -4,8 +4,14 @@ An unofficial Linux driver library for the **Turtle Beach Command Series KB7**
 (USB `10f5:5038`), the TKL Hall-effect keyboard with a 4.3" touchscreen.
 
 It talks to the keyboard directly through Linux `hidraw`, with no Swarm II and no
-Windows. It is a library, not an app: build your own tools on it, or point your
-AI assistant at [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
+Windows. Two parts:
+
+- **The driver** (`kb7/`, `kb7ctl`): a Python library for everything the keyboard
+  accepts. Build your own tools on it, or point your AI assistant at
+  [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
+- **The app** ([`app/`](app/README.md)): a GTK settings window and a background
+  service built on the driver, a Linux stand-in for Swarm II. Install with
+  `cd app && ./install.sh`.
 
 > Not affiliated with or endorsed by Turtle Beach. Use at your own risk.
 > This project contains no Turtle Beach software, firmware or artwork, and it
@@ -20,18 +26,19 @@ AI assistant at [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTO
 | Remap a touchscreen cell to any key | working (tested: cell 5 -> F13), experimental beyond page 1 |
 | Profile names | read |
 | Dial, media keys, tile presses, touch, vendor events | decoded |
-| Live data on the screen (volume mixer entry) | experimental |
+| Volume mixer: app list, master and app levels, slider events | working, tested |
+| PC mode (needed for live lighting after power-up) | working, tested (`kb7ctl session`) |
 | Remap physical keys (Primary layer) | working, tested |
 | Remap keys on the FN / Game Mode / Easy-Shift layers | working, tested (FN layer) |
 | Reactap key pairs | read-only, layout guessed |
 | Per-key and overall actuation, rapid trigger | working, tested |
 | Dynamic input pairing | matches Swarm II's writes, not yet tested from Linux |
-| Dial actions (onboard or as raw PC events), profile names, volume mixer data | working, tested |
+| Dial actions (onboard or as raw PC events), profile names | working, tested |
 | Live widgets (CPU, RAM, GPU temp, countdown) with your own values | working, tested |
 | Third-party tiles (Steam, CS2, OBS, Streamlabs, Discord): place and feed values | ids from Swarm II's table; Steam, CS2, Streamlabs checked against a capture |
 | Display brightness / timeout | decoded (`kb7ctl display`) |
-| Per-LED RGB lighting | working, tested (one frame sticks) |
-| Onboard lighting (0x11): effect, speed, brightness | decoded (`kb7ctl backlight`); all effects and colours (`kb7ctl backlight`) |
+| Per-LED RGB lighting, key to LED map | working, tested (one frame sticks) |
+| Onboard lighting (0x11): effect, speed, brightness, per-key colours | working (`kb7ctl backlight`) |
 | Custom background image | working, tested (pick it on the keyboard afterwards) |
 | Macros | played by Swarm II on the PC, not stored on the keyboard |
 
@@ -49,6 +56,13 @@ sudo cp udev/70-kb7.rules /etc/udev/rules.d/
 sudo udevadm control --reload && sudo udevadm trigger
 ```
 
+Or install the app, which sets up the driver, the udev rule, `kb7ctl`, a menu entry
+and the background service in one go (see [`app/README.md`](app/README.md)):
+
+```bash
+cd kb7-linux/app && ./install.sh
+```
+
 ## Quick start
 
 ```bash
@@ -58,7 +72,8 @@ kb7ctl screen 0                 # touchscreen cells + remap table, profile 0
 kb7ctl remap 0 3 0x68           # touchscreen cell 3 sends F13
 kb7ctl remap-key 0 CapsLock Esc # physical Caps Lock sends Esc
 kb7ctl background picture.jpg   # custom screen background (needs Pillow)
-kb7ctl light 0 0 255            # all LEDs blue
+kb7ctl light 0 0 255            # all LEDs blue (switches to PC mode first if needed)
+kb7ctl backlight --mode ripple  # onboard effect
 kb7ctl listen                   # dial, tiles, media keys as they happen
 kb7ctl restore kb7-backup.json  # undo anything
 kb7ctl factory-reset            # back to factory settings (firmware 1.41)
@@ -77,8 +92,9 @@ with KB7() as kb:
 
 * Every report is checked (id, size, length field, checksum) before it is sent.
 * `KB7.write()` reads the block back and raises if the keyboard did not store it.
-* Only per-profile configuration blocks can be written. Global reports, firmware and
-  bootloader modes are out of scope.
+* Per-profile configuration blocks are written in full and verified. Of the global
+  reports only display settings, overall actuation, profile names and PC mode are
+  written. Firmware and bootloader modes are out of scope.
 * Run `kb7ctl backup` before writing anything.
 
 ## Contributing
