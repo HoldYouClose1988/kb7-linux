@@ -1,0 +1,4 @@
+# Turtle Beach Command Series KB7: give the logged-in user access to its hidraw
+# nodes so the kb7 driver works without root.
+# Install: sudo cp 70-kb7.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
+KERNEL=="hidraw*", ATTRS{idVendor}=="10f5", ATTRS{idProduct}=="5038", MODE="0660", TAG+="uaccess"

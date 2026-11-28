@@ -1,0 +1,88 @@
+"""kb7ctl: backup, restore and inspect a KB7 from the command line."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+from . import KB7, KB7Error, find_nodes
+from .protocol import BLOCKS
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="kb7ctl", description=__doc__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("nodes", help="show the hidraw nodes found for the keyboard")
+    sub.add_parser("info", help="profile names and global status reports")
+    d = sub.add_parser("dump", help="print one block as hex")
+    d.add_argument("profile", type=int)
+    d.add_argument("block", help="block code (e.g. b8) or name (e.g. screen_layout)")
+    s = sub.add_parser("screen", help="decode the touchscreen layout and key table")
+    s.add_argument("profile", type=int, nargs="?", default=0)
+    b = sub.add_parser("backup", help="save every block of every profile to a JSON file")
+    b.add_argument("file")
+    r = sub.add_parser("restore", help="write blocks back from a backup file")
+    r.add_argument("file")
+    r.add_argument("--profile", type=int, action="append", help="limit to profile(s)")
+    r.add_argument("--yes", action="store_true", help="do not ask for confirmation")
+    sub.add_parser("listen", help="print decoded input events until Ctrl+C")
+    a = ap.parse_args(argv)
+
+    if a.cmd == "nodes":
+        for role, n in find_nodes().items():
+            print(f"{role:8} {n.path}")
+        return 0
+
+    with KB7() as kb:
+        if a.cmd == "info":
+            for i, name in enumerate(kb.profile_names()):
+                print(f"profile {i}: {name}")
+        elif a.cmd == "dump":
+            blk = int(a.block, 16) if all(c in "0123456789abcdefABCDEF" for c in a.block) else a.block
+            print(kb.read_block(a.profile, blk).hex(" "))
+        elif a.cmd == "screen":
+            layout, keys = kb.screen_layout(a.profile), kb.screen_keys(a.profile)
+            print("layout slots:")
+            for i, slot in enumerate(layout.slots):
+                if slot.type:
+                    print(f"  {i:2}: {slot.name} (type {slot.type}, id 0x{slot.function:02x})")
+            print("key table:")
+            for e in keys.used():
+                print(f"  @{e.offset:03x}: usage 0x{e.usage:02x} kind 0x{e.kind:02x} {e.label!r}")
+        elif a.cmd == "backup":
+            data = kb.backup(progress=lambda p, c: print(f"  profile {p} block {c:02x}", file=sys.stderr))
+            with open(a.file, "w") as f:
+                json.dump({"device": "10f5:5038", "blocks": data}, f, indent=1)
+            print(f"saved {len(data)} reports to {a.file}")
+        elif a.cmd == "restore":
+            with open(a.file) as f:
+                data = json.load(f)["blocks"]
+            profiles = a.profile or range(5)
+            if not a.yes and input(f"Write changed blocks for profiles {list(profiles)}? [y/N] ").lower() != "y":
+                return 1
+            written = kb.restore(data, profiles=profiles)
+            print("wrote:", ", ".join(written) or "nothing (already identical)")
+        elif a.cmd == "listen":
+            print("listening; Ctrl+C to stop")
+            try:
+                for ev in kb.events():
+                    detail = ev.pressed if ev.kind in ("consumer", "system") else (
+                        f"mods={ev.modifiers} usages={[hex(u) for u in ev.usages]}" if ev.kind == "keys" else
+                        f"group=0x{ev.group:02x} code=0x{ev.code:02x} value={ev.value.hex(' ')}" if ev.kind == "vendor" else
+                        ev.raw.hex(" "))
+                    print(f"{ev.kind:8} {detail}", flush=True)
+            except KeyboardInterrupt:
+                pass
+    return 0
+
+
+def run() -> int:
+    try:
+        return main()
+    except KB7Error as e:
+        print(f"kb7ctl: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(run())

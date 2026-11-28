@@ -1,0 +1,73 @@
+# kb7-linux
+
+An unofficial Linux driver library for the **Turtle Beach Command Series KB7**
+(USB `10f5:5038`), the TKL Hall-effect keyboard with a 4.3" touchscreen.
+
+It talks to the keyboard directly through Linux `hidraw`, with no Swarm II and no
+Windows. It is a library, not an app: build your own tools on it, or point your
+AI assistant at [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
+
+> Not affiliated with or endorsed by Turtle Beach. Use at your own risk.
+> This project contains no Turtle Beach software, firmware or artwork, and it
+> never flashes firmware. Use Swarm II for firmware updates.
+
+## Status (keyboard firmware 1.41)
+
+| Feature | State |
+|---|---|
+| Find the keyboard, read every config block, backup/restore | working |
+| Touchscreen page layout (move/swap built-in tiles) | working, write confirmed |
+| Touchscreen key table (key codes + labels) | decode works, writes experimental |
+| Profile names | read |
+| Dial, media keys, tile presses, vendor events | decoded |
+| Live data on the screen (volume mixer entry) | experimental |
+| Lighting, actuation, rapid trigger, macros | blocks readable, not decoded yet |
+
+The library has only been tested on firmware 1.41. Check yours with
+`lsusb -v -d 10f5:5038 | grep bcdDevice`.
+
+## Install
+
+```bash
+git clone https://github.com/<you>/kb7-linux && cd kb7-linux
+pip install .                       # pure Python, no dependencies
+sudo cp udev/70-kb7.rules /etc/udev/rules.d/
+sudo udevadm control --reload && sudo udevadm trigger
+```
+
+## Quick start
+
+```bash
+kb7ctl backup kb7-backup.json   # do this first
+kb7ctl info                     # profile names
+kb7ctl screen 0                 # touchscreen layout + key table, profile 0
+kb7ctl listen                   # dial, tiles, media keys as they happen
+kb7ctl restore kb7-backup.json  # undo anything
+```
+
+```python
+from kb7 import KB7
+
+with KB7() as kb:
+    layout = kb.screen_layout(0)
+    layout.swap(layout.index_of(0x0B), layout.index_of(0x0E))   # Print <-> Insert
+    kb.write(layout.encode())                                    # verified by read-back
+```
+
+## Safety
+
+* Every report is checked (id, size, length field, checksum) before it is sent.
+* `KB7.write()` reads the block back and raises if the keyboard did not store it.
+* Only per-profile configuration blocks can be written. Global reports, firmware and
+  bootloader modes are out of scope.
+* Run `kb7ctl backup` before writing anything.
+
+## Contributing
+
+Captures from other firmware versions, or from the KB5 / KP7 / MC-series, are very
+welcome. `docs/PROTOCOL.md` explains how the protocol was worked out. Please do not
+submit Swarm II binaries, firmware images, or captures of firmware updates.
+
+## License
+
+GPL-3.0-or-later. See [LICENSE](LICENSE).

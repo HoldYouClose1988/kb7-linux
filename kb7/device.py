@@ -1,0 +1,149 @@
+"""The KB7 device object: the main entry point of the driver."""
+from __future__ import annotations
+
+import time
+from typing import Iterator
+
+from . import events as _events
+from .errors import NotReady, ProtocolError
+from .live import encode_mixer_entry
+from .profiles import decode_profile_names
+from .protocol import (BLOCK_BY_NAME, BLOCKS, GLOBALS, PROFILES, SELECT_ID, Block,
+                       check, locate_report)
+from .screen import ScreenKeys, ScreenLayout
+from .transport import open_control
+
+
+def _block(block: int | str | Block) -> Block:
+    if isinstance(block, Block):
+        return block
+    if isinstance(block, str):
+        return BLOCK_BY_NAME[block]
+    return BLOCKS[block]
+
+
+class KB7:
+    """A connected Command Series KB7.
+
+    >>> kb = KB7()                       # finds the keyboard through hidraw
+    >>> kb.profile_names()
+    ['DEFAULT 01', ...]
+    >>> layout = kb.screen_layout(0)
+    >>> layout.swap(0, 3); kb.write(layout.encode())
+    """
+
+    SELECT_DELAY = 0.15      # the device needs ~150 ms after a select
+    READY_TIMEOUT = 3.0
+    WRITE_SETTLE = 0.2       # Swarm II leaves ~200 ms between writes
+
+    def __init__(self, transport=None):
+        self.t = transport if transport is not None else open_control()
+
+    def close(self) -> None:
+        self.t.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+    # ---- raw access -------------------------------------------------------
+
+    def read_global(self, report_id: int) -> bytes:
+        size, _ = GLOBALS[report_id]
+        return self.t.get_feature(report_id, size)
+
+    def _wait_ready(self) -> None:
+        deadline = time.monotonic() + self.READY_TIMEOUT
+        while time.monotonic() < deadline:
+            if self.t.get_feature(SELECT_ID, 4)[:2] == b"\x05\x01":
+                return
+            time.sleep(0.03)
+        raise NotReady("keyboard did not report ready")
+
+    def read_block(self, profile: int, block: int | str | Block) -> bytes:
+        """Read one per-profile block and validate it."""
+        if profile not in PROFILES:
+            raise ValueError("profile must be 0-4")
+        b = _block(block)
+        self.t.set_feature(bytes([SELECT_ID, profile, b.code, 0x00]))
+        time.sleep(self.SELECT_DELAY)
+        self._wait_ready()
+        return check(self.t.get_feature(b.report_id, b.size), b.report_id, b.size)
+
+    def write(self, report: bytes, verify: bool = True) -> None:
+        """Write one complete per-profile report (as returned by read_block or an encoder).
+
+        The report is validated first. With verify=True the block is read back and
+        compared, and ProtocolError is raised if the keyboard did not store it.
+        """
+        check(report)
+        loc = locate_report(report)
+        if loc is None:
+            raise ProtocolError(f"report 0x{report[0]:02x} is not a known per-profile block")
+        self.t.set_feature(report)
+        time.sleep(self.WRITE_SETTLE)
+        if verify:
+            back = self.read_block(*loc)
+            if back != bytes(report):
+                raise ProtocolError(f"read-back mismatch for block 0x{loc[1]:02x}")
+
+    # ---- backup / restore -------------------------------------------------
+
+    def backup(self, progress=None) -> dict[str, str]:
+        """Read every known block of every profile. Returns {key: hex}."""
+        out: dict[str, str] = {}
+        for rid in GLOBALS:
+            out[f"global_{rid:02x}"] = self.read_global(rid).hex()
+        for p in PROFILES:
+            for code in BLOCKS:
+                out[f"p{p}_{code:02x}"] = self.read_block(p, code).hex()
+                if progress:
+                    progress(p, code)
+        return out
+
+    def restore(self, backup: dict[str, str], profiles=PROFILES, blocks=None,
+                only_changed: bool = True) -> list[str]:
+        """Write blocks from a backup() dict. Returns the keys written."""
+        written = []
+        for key, hexdata in backup.items():
+            if not key.startswith("p"):
+                continue          # global reports are never written
+            p, code = int(key[1]), int(key.split("_")[1], 16)
+            if p not in profiles or (blocks is not None and code not in blocks):
+                continue
+            data = check(bytes.fromhex(hexdata))
+            if only_changed and self.read_block(p, code) == data:
+                continue
+            self.write(data)
+            written.append(key)
+        return written
+
+    # ---- typed helpers ----------------------------------------------------
+
+    def profile_names(self) -> list[str]:
+        return decode_profile_names(self.read_global(0x16))
+
+    def screen_layout(self, profile: int) -> ScreenLayout:
+        return ScreenLayout.decode(self.read_block(profile, "screen_layout"))
+
+    def screen_keys(self, profile: int) -> ScreenKeys:
+        return ScreenKeys.decode(self.read_block(profile, "screen_keys"))
+
+    def push_mixer_entry(self, name: str, volume: int, index: int = 1) -> None:
+        """Experimental: send a volume-mixer entry to the screen (report 0x28)."""
+        self.t.set_feature(encode_mixer_entry(name, volume, index))
+
+    # ---- events -------------------------------------------------------------
+
+    def events(self, timeout: float | None = None) -> Iterator[_events.Event]:
+        """Yield decoded input events (dial, media keys, tiles, vendor events).
+
+        Stops after `timeout` seconds without input, or runs forever if None.
+        """
+        while True:
+            r = self.t.read(timeout)
+            if r is None:
+                return
+            yield _events.decode(r)
