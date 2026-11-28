@@ -213,7 +213,7 @@ Swarm II keeps the screen's volume mixer current with feature report `0x28`
 ("SystemVolume", "Mozilla Firefox"). The keyboard answers with vendor event
 `03 00 31 00 ...`.
 
-### 6.5 Live widgets (decoded)
+### 6.5 Live widgets (confirmed, tested from Linux)
 
 Widgets such as CPU usage are placed like custom tiles, with report 0x35 carrying the
 widget type in the type byte:
