@@ -219,10 +219,8 @@ class KB7:
     def upload_background(self, picture, progress=None, stream_transport=None) -> bool:
         """Upload a custom background (any picture; needs Pillow) and its thumbnail.
 
-        Takes about a minute, including waiting for the keyboard to finish processing
-        (returns True when it reports done). Do not unplug or restart the keyboard
-        before this returns. Afterwards pick the background in the keyboard's own
-        display settings. `picture` can also be a (background, thumbnail) tuple of raw
+        Takes about 40 seconds. Do not unplug or restart the keyboard before this
+        returns. Afterwards pick the background in the keyboard's own display settings. `picture` can also be a (background, thumbnail) tuple of raw
         data (480x800 RGB565 LE, and 142x148 RGB565 + A8).
         """
         from .images import (TARGET_BACKGROUND, TARGET_THUMBNAIL, Uploader,
@@ -246,14 +244,7 @@ class KB7:
         finally:
             if stream_transport is None:
                 t.close()
-        # Swarm II's capture shows the keyboard reporting 03 00 31 04 ... about 13 s
-        # after the thumbnail, presumably when it has finished processing. Wait for it.
-        deadline = time.monotonic() + 30
-        while time.monotonic() < deadline:
-            r = self.t.read(1.0)
-            if r and r[0] == 0x03 and r[2] == 0x31 and r[3] == 0x04:
-                return True
-        return False
+        return True
 
     # ---- events -------------------------------------------------------------
 

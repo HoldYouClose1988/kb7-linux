@@ -26,7 +26,7 @@ AI assistant at [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTO
 | Dial actions, profile names, volume mixer data | working, matches Swarm II's writes |
 | Display brightness / timeout | raw access, meaning partly decoded |
 | Lighting | readable, colour format not decoded yet |
-| Custom background image | working (matches Swarm II's upload; pick it on the keyboard) |
+| Custom background image | working, tested (pick it on the keyboard afterwards) |
 | Macros | played by Swarm II on the PC, not stored on the keyboard |
 
 The library has only been tested on firmware 1.41. Check yours with

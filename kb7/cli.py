@@ -95,11 +95,9 @@ def main(argv=None) -> int:
             if not os.path.isfile(a.picture):
                 print(f"kb7ctl: no such file: {a.picture}", file=sys.stderr)
                 return 2
-            done = kb.upload_background(a.picture, progress=lambda i, n: print(
+            kb.upload_background(a.picture, progress=lambda i, n: print(
                 f"\r  {i * 100 // n:3d}%", end="", file=sys.stderr, flush=True))
-            print("\nuploaded" + ("; keyboard reports done" if done else
-                  "; no completion event seen within 30 s") +
-                  ". Choose it in the keyboard's display settings.")
+            print("\nuploaded. Choose it in the keyboard's display settings.")
         elif a.cmd == "listen":
             print("listening; Ctrl+C to stop")
             try:

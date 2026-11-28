@@ -241,7 +241,9 @@ Two transfers make one background:
 | `a5 40` | thumbnail for the keyboard's background picker: **142 x 148**, RGB565 plane followed by an 8-bit alpha plane (all `ff`), centre crop of the background | 63,048 bytes |
 
 The upload only stores the picture. It is then selected on the keyboard itself, in
-its own display settings. The driver's packet generator reproduces Swarm II's
+its own display settings (the keyboard then reports vendor event `03 00 31 04 ...`).
+Swarm II waits 5 s between the two transfers. An upload interrupted by a restart left
+the stored background unusable until a complete upload replaced it. The driver's packet generator reproduces Swarm II's
 12,941-packet background transfer exactly.
 
 ## 7. Keys, actuation, lighting and dial
