@@ -26,7 +26,7 @@ AI assistant at [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTO
 | Dial actions, profile names, volume mixer data | working, matches Swarm II's writes |
 | Display brightness / timeout | raw access, meaning partly decoded |
 | Lighting | readable, colour format not decoded yet |
-| Custom background image | protocol documented, not implemented |
+| Custom background image | working (matches Swarm II's upload; pick it on the keyboard) |
 | Macros | played by Swarm II on the PC, not stored on the keyboard |
 
 The library has only been tested on firmware 1.41. Check yours with
@@ -36,7 +36,8 @@ The library has only been tested on firmware 1.41. Check yours with
 
 ```bash
 git clone https://github.com/HoldYouClose1988/kb7-linux && cd kb7-linux
-# pure Python, no dependencies: run from the folder with `python3 -m kb7.cli ...`
+# pure Python, no dependencies (Pillow only for `background`): run from the folder
+# with `python3 -m kb7.cli ...`
 pipx install .                      # or install the kb7ctl command (Debian/Mint: apt install pipx)
 sudo cp udev/70-kb7.rules /etc/udev/rules.d/
 sudo udevadm control --reload && sudo udevadm trigger
@@ -50,6 +51,7 @@ kb7ctl info                     # profile names
 kb7ctl screen 0                 # touchscreen cells + remap table, profile 0
 kb7ctl remap 0 3 0x68           # touchscreen cell 3 sends F13
 kb7ctl remap-key 0 CapsLock Esc # physical Caps Lock sends Esc
+kb7ctl background picture.jpg   # custom screen background (needs Pillow)
 kb7ctl listen                   # dial, tiles, media keys as they happen
 kb7ctl restore kb7-backup.json  # undo anything
 ```

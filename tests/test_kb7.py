@@ -139,6 +139,48 @@ class SwarmWritesReproduced(unittest.TestCase):
         self.assertEqual(keys.encode(), FIX["29macro"])
 
 
+class Images(unittest.TestCase):
+    def test_packetisation(self):
+        from kb7.images import packets
+        data = bytes(range(256)) * 32 + b"\x01\x02"           # 2 sectors + 2 bytes
+        pk = list(packets(0x00, data))
+        self.assertEqual(pk[0][:2], b"\xa5\x00")
+        self.assertEqual(pk[1][:2], b"\xa5\xf1")
+        self.assertEqual(pk[2][:2], b"\xa5\x3e")
+        self.assertEqual(pk[2][2:64], data[:62])
+        self.assertTrue(all(len(p) == 64 for p in pk))
+        # sector 1: f1, 66x62 + 1x4 bytes, f2
+        self.assertEqual(pk[68][:6], b"\xa5\x04" + data[4092:4096])
+        self.assertEqual(pk[69][:2], b"\xa5\xf2")
+        self.assertEqual(pk[-3][:4], b"\xa5\x02\x01\x02")
+        self.assertEqual(pk[-1][:2], b"\xa5\xff")
+        payload = b"".join(p[2:2 + p[1]] for p in pk if 0 < p[1] <= 0x3e)
+        self.assertEqual(payload, data)
+
+    def test_rgb565(self):
+        from kb7.images import rgb565
+        self.assertEqual(rgb565(bytes([255, 0, 0, 0, 255, 0, 0, 0, 255])), bytes.fromhex("00f8e0071f00"))
+
+    def test_uploader_handshake(self):
+        from kb7.images import Uploader
+
+        class Echo:
+            def __init__(self):
+                self.out, self.last = [], None
+            def write(self, d):
+                self.out.append(d)
+                p = d[1:]
+                self.last = p[:2] if (len(self.out) == 1 or p[1] in (0xf1, 0xf2, 0xff)) else b"\xff\xff"
+            def read(self, timeout=None):
+                r, self.last = self.last, None
+                return r
+
+        t = Echo()
+        Uploader(t).send(0x40, bytes(100))
+        self.assertEqual(t.out[0][:3], b"\x00\xa5\x40")
+        self.assertEqual(t.out[-1][:3], b"\x00\xa5\xff")
+
+
 class DeviceWithFake(unittest.TestCase):
     def setUp(self):
         blocks = {(0, 0xB8): FIX["25"], (0, 0xB9): FIX["29"]}

@@ -5,7 +5,7 @@ import time
 from typing import Iterator
 
 from . import events as _events
-from .errors import NotReady, ProtocolError
+from .errors import DeviceNotFound, NotReady, ProtocolError
 from .profiles import decode_profile_names
 from .protocol import (BLOCK_BY_NAME, BLOCKS, GLOBAL_SELECT, GLOBALS, PROFILES,
                        SELECT_ID, Block, check, locate_report)
@@ -213,6 +213,37 @@ class KB7:
     def push_mixer(self, apps: list[tuple[str, int]]) -> None:
         """Show (app name, volume) entries in the screen's volume mixer (live data)."""
         self.t.set_feature(encode_mixer(apps))
+
+    # ---- touchscreen background ---------------------------------------------
+
+    def upload_background(self, picture, progress=None, stream_transport=None) -> None:
+        """Upload a custom background (any picture; needs Pillow) and its thumbnail.
+
+        Takes about 30 seconds. Afterwards pick the background on the keyboard's own
+        display settings. `picture` can also be a (background, thumbnail) tuple of raw
+        data (480x800 RGB565 LE, and 142x148 RGB565 + A8).
+        """
+        from .images import (TARGET_BACKGROUND, TARGET_THUMBNAIL, Uploader,
+                             background_from_image)
+        from .transport import HidrawTransport, find_nodes
+        if isinstance(picture, tuple):
+            bg, thumb = picture
+        else:
+            bg, thumb = background_from_image(picture)
+        t = stream_transport
+        if t is None:
+            node = find_nodes().get("stream")
+            if node is None:
+                raise DeviceNotFound("KB7 stream interface not found")
+            t = HidrawTransport(node.path)
+        try:
+            up = Uploader(t)
+            up.send(TARGET_BACKGROUND, bg, progress)
+            time.sleep(0.5)
+            up.send(TARGET_THUMBNAIL, thumb, progress)
+        finally:
+            if stream_transport is None:
+                t.close()
 
     # ---- events -------------------------------------------------------------
 

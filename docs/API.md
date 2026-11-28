@@ -130,6 +130,18 @@ kb.write_misc(m.with_bytes(b3=0x0a))   # raw edit, no checksum on this report
 kb.push_mixer([("SystemVolume", 80), ("Firefox", 100)])   # live volume-mixer entries
 ```
 
+## Custom background
+
+```python
+kb.upload_background("bird.jpg", progress=lambda i, n: print(i, n))   # needs Pillow
+```
+
+Any picture is scaled to cover the 480 x 800 portrait screen and centre-cropped;
+the picker thumbnail is generated too. Takes about 30 seconds. Afterwards choose the
+background on the keyboard's own display settings. Raw data can be passed instead
+as `(background_rgb565, thumbnail_rgb565_a8)`; see `kb7.images`.
+`kb7ctl background bird.jpg` does the same from the shell.
+
 ## Events
 
 ```python

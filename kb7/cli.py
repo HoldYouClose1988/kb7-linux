@@ -36,6 +36,8 @@ def main(argv=None) -> int:
     k.add_argument("key", help="physical key by factory label, e.g. CapsLock, K, F8")
     k.add_argument("to", help="key to send, e.g. Esc, L, F13, 0x68")
     k.add_argument("--yes", action="store_true")
+    g = sub.add_parser("background", help="upload a custom screen background (needs Pillow)")
+    g.add_argument("picture", help="any image file; scaled and centre-cropped to 480x800")
     sub.add_parser("listen", help="print decoded input events until Ctrl+C")
     a = ap.parse_args(argv)
 
@@ -88,6 +90,10 @@ def main(argv=None) -> int:
             layer.remap(a.key, a.to)
             kb.write(layer.encode())
             print(f"done: {a.key} now sends 0x{_u(a.to):02x}")
+        elif a.cmd == "background":
+            kb.upload_background(a.picture, progress=lambda i, n: print(
+                f"\r  {i * 100 // n:3d}%", end="", file=sys.stderr, flush=True))
+            print("\nuploaded; choose it in the keyboard's display settings")
         elif a.cmd == "listen":
             print("listening; Ctrl+C to stop")
             try:

@@ -213,7 +213,7 @@ Swarm II keeps the screen's volume mixer current with feature report `0x28`
 ("SystemVolume", "Mozilla Firefox"). The keyboard answers with vendor event
 `03 00 31 00 ...`.
 
-### 6.5 Background image upload (observed)
+### 6.5 Background image upload (confirmed)
 
 Setting a custom background in Swarm II streamed the image over **interface 1**
 (the 64-byte OUT channel, report-less), not as feature reports:
@@ -229,12 +229,20 @@ a5 02 <2 bytes>                final partial data
 a5 ff                          end
 ```
 
-The device answers each packet on the IN endpoint (`ff ff` for data, the command
-byte echoed for `f1`/`f2`). The first transfer was exactly **768,000 bytes: a raw
-480 x 800 (portrait) RGB565 little-endian frame**, i.e. the screen is 480 x 800.
-A second transfer (`a5 40` ... `a5 ff`, 63,048 bytes) followed, purpose unknown
-(thumbnail?). In this capture the new background did **not** appear on the screen,
-so a step to activate it is still missing. Not implemented in the driver yet.
+The device answers each packet on the IN endpoint before the next is sent: `ff ff ...`
+for data, the packet's first two bytes echoed for `a5 <target>`, `f1`, `f2` and `ff`.
+`f2` takes about 30 ms (sector written to flash).
+
+Two transfers make one background:
+
+| Target | Content | Size |
+|---|---|---|
+| `a5 00` | the background: raw **480 x 800 portrait RGB565 little-endian** | 768,000 bytes |
+| `a5 40` | thumbnail for the keyboard's background picker: **142 x 148**, RGB565 plane followed by an 8-bit alpha plane (all `ff`), centre crop of the background | 63,048 bytes |
+
+The upload only stores the picture. It is then selected on the keyboard itself, in
+its own display settings. The driver's packet generator reproduces Swarm II's
+12,941-packet background transfer exactly.
 
 ## 7. Keys, actuation, lighting and dial
 
