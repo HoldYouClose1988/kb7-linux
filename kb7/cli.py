@@ -91,6 +91,10 @@ def main(argv=None) -> int:
             kb.write(layer.encode())
             print(f"done: {a.key} now sends 0x{_u(a.to):02x}")
         elif a.cmd == "background":
+            import os
+            if not os.path.isfile(a.picture):
+                print(f"kb7ctl: no such file: {a.picture}", file=sys.stderr)
+                return 2
             kb.upload_background(a.picture, progress=lambda i, n: print(
                 f"\r  {i * 100 // n:3d}%", end="", file=sys.stderr, flush=True))
             print("\nuploaded; choose it in the keyboard's display settings")
