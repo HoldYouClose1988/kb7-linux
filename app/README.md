@@ -58,6 +58,9 @@ green while muted.
 - Solid and per-key live colours are sent only when they change (the keyboard keeps
   the last frame); animated effects stream at 20 frames a second, adjustable on the
   Service page if key presses get lost.
+- The keyboard can miss a key press while it redraws a tile, so the service only
+  sends a widget when its value changes (CPU and GPU ignore wobble under 3 %) and
+  refreshes all of them once a minute. Fewer live widgets means fewer redraws.
 - Only one program should stream lighting at a time (the service, Swarm II in a VM,
   or `kb7ctl light`).
 - App tiles (Discord, OBS, Streamlabs…) only report the release of a tap; key and

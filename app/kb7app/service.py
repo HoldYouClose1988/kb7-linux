@@ -79,6 +79,7 @@ class Service:
         if m != self.cfg_mtime:
             self.cfg_mtime = m
             self.cfg = config.load()
+            self.widgets_sent = {}          # tiles may have changed: send everything once
             log.info("settings reloaded")
 
     # ---- input events (control interface) -----------------------------------
@@ -125,14 +126,33 @@ class Service:
             log.info("event %s", r.hex(" "))     # not decoded yet (e.g. mixer sliders)
 
     # ---- stream: widgets + lighting -----------------------------------------
+    # Every widget message makes the keyboard redraw tiles, and while it draws it can
+    # miss key presses. So, like Swarm II, send a tile only when its value changes,
+    # ignore small wobble on busy readings, and refresh everything once a minute.
+    DEADBAND = {"cpu": 3, "gpu": 3, "ram": 1}
+    WIDGET_REFRESH = 60.0
+
     def widget_values(self) -> list[tuple[int, int, int, int]]:
         out = []
+        now = time.monotonic()
+        full = now - getattr(self, "widgets_full_at", 0.0) > self.WIDGET_REFRESH
+        if full:
+            self.widgets_full_at = now
+        sent = getattr(self, "widgets_sent", {})
+        self.widgets_sent = sent
         for cell, spec in sorted(self.cfg["widgets"].items(), key=lambda kv: int(kv[0])):
-            v = self.stats.read(spec)
+            v = max(0, self.stats.read(spec))
             red = spec.get("red_above")
             state = 2 if red not in (None, "") and v > float(red) else 0
-            out.append((int(cell), max(0, v), state, int(spec.get("kind", 0x0B))))
+            kind = int(spec.get("kind", 0x0B))
             self.last_values[cell] = v
+            prev = sent.get(cell)
+            band = self.DEADBAND.get(spec.get("source", ""), 0)
+            if (not full and prev is not None and prev[1:] == (state, kind)
+                    and abs(prev[0] - v) < max(1, band)):
+                continue
+            sent[cell] = (v, state, kind)
+            out.append((int(cell), v, state, kind))
         return out
 
     def volume_loop(self) -> None:
@@ -249,8 +269,8 @@ class Service:
                 with locks.hold("stream", wait=False) as ok:
                     if ok:
                         if now >= next_widgets:
-                            if self.cfg["widgets"]:
-                                vals = self.widget_values()
+                            vals = self.widget_values() if self.cfg["widgets"] else []
+                            if vals:
                                 for i in range(0, len(vals), WIDGET_MAX):
                                     t.write(b"\x00" + encode_widget_values(vals[i:i + WIDGET_MAX]))
                                     time.sleep(0.03)     # let the keyboard take it before the next frame
@@ -315,6 +335,7 @@ class Service:
             self.connected, self.error = True, ""
             self.control_path, self.mixer_sig = nodes["control"].path, None
             self.sessions, self.light_paused_for, self.logged_failures = [time.monotonic()], None, 0
+            self.widgets_sent, self.widgets_full_at = {}, 0.0     # resend all after a reconnect
             try:
                 self.start_session()
             except OSError as e:
