@@ -318,9 +318,21 @@ Every key press also produces vendor event `03 00 02 <index> <1/0>`.
 then sum16. Remapping K to L in Swarm II changed byte `5 + 70` from `0e` to `0f`;
 F8 to F7 changed byte `5 + 32` from `41` to `40`.
 
-The Game Mode, Easy-Shift and FN1 layers (0x22, 0x23, 0x21) hold 85 4-byte entries
-from offset 6, `[?][?][usage][kind]`, kind `0c` = key, `07` = macro, `08` seen on Fn.
-Not exercised yet.
+The FN1, Game Mode and Easy-Shift layers (0x21, 0x22, 0x23) hold 85 4-byte entries
+at `8 + 4 * index`: `[code][kind][00][00]`. Kinds from factory data and captures:
+`0c` HID key usage, `00` disabled (Win key in Game Mode and Easy-Shift), `06` the FN
+key, `07` macro, `08` keyboard-internal function (FN layer: arrows, Win lock, lighting
+keys), `0a` Easy-Shift (Caps Lock in Game Mode). Factory FN layer: F4-F12 send
+navigation keys (`46`-`4e`). Editing kind `0c` entries is implemented; not yet
+tested on hardware.
+
+### 7.1b Reactap, report 0x30 (layout guessed)
+
+`30 b4 <profile> 00 00 00 00 00`, then two bytes per key at `8 + 2 * index`; factory
+holds `(index, 00)` for every key. Swarm II binds a "second key" to a key, so a pair
+probably points each key at the other. Read-only in the driver until a capture
+confirms it. Swarm II has no polling-rate setting for this keyboard; the only
+polling-rate control is a touchscreen tile whose type is not known.
 
 ### 7.2 Per-key actuation, reports 0x26 / 0x27 (confirmed, tested from Linux)
 

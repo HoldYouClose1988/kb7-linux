@@ -35,6 +35,7 @@ def main(argv=None) -> int:
     k.add_argument("profile", type=int)
     k.add_argument("key", help="physical key by factory label, e.g. CapsLock, K, F8")
     k.add_argument("to", help="key to send, e.g. Esc, L, F13, 0x68")
+    k.add_argument("--layer", default="primary", choices=["primary", "fn", "game_mode", "easy_shift"])
     k.add_argument("--yes", action="store_true")
     g = sub.add_parser("background", help="upload a custom screen background (needs Pillow)")
     g.add_argument("picture", help="any image file; scaled and centre-cropped to 480x800")
@@ -117,9 +118,9 @@ def main(argv=None) -> int:
             print("done")
         elif a.cmd == "remap-key":
             from .keys import usage as _u
-            if not a.yes and input(f"Remap {a.key} -> {a.to} on profile {a.profile}? [y/N] ").lower() != "y":
+            if not a.yes and input(f"Remap {a.key} -> {a.to} on profile {a.profile}, {a.layer} layer? [y/N] ").lower() != "y":
                 return 1
-            layer = kb.primary_layer(a.profile)
+            layer = kb.primary_layer(a.profile) if a.layer == "primary" else kb.layer(a.profile, a.layer)
             layer.remap(a.key, a.to)
             kb.write(layer.encode())
             print(f"done: {a.key} now sends 0x{_u(a.to):02x}")

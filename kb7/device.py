@@ -202,6 +202,20 @@ class KB7:
         """What each physical key sends (report 0x20). Edit, then write(layer.encode())."""
         return PrimaryLayer.decode(self.read_block(profile, "primary_layer"))
 
+    def layer(self, profile: int, which: str = "fn"):
+        """FN (0x21), Game Mode (0x22) or Easy-Shift (0x23) layer: which = "fn",
+        "game_mode" or "easy_shift". Edit, then write(layer.encode())."""
+        from .keys import Layer
+        names = {"fn": "fn_layer", "game_mode": "game_mode_layer", "easy_shift": "easy_shift_layer"}
+        if which not in names:
+            raise ValueError(f"layer is one of {sorted(names)}")
+        return Layer.decode(self.read_block(profile, names[which]))
+
+    def reactap(self, profile: int):
+        """Reactap key pairs (0x30); read-only, layout partly guessed."""
+        from .keys import Reactap
+        return Reactap.decode(self.read_block(profile, "reactap"))
+
     def key_actuation(self, profile: int, layer: str = "game_mode") -> KeyActuation:
         """Per-key actuation points (0x26 game_mode / 0x27 easy_shift)."""
         return KeyActuation.decode(self.read_block(profile, self._LAYER_CODES[layer][0]))

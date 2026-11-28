@@ -224,3 +224,89 @@ class DynamicInput:
         for i, e in enumerate(self.entries):
             b[DI_AT + DI_ENTRY * i: DI_AT + DI_ENTRY * (i + 1)] = e.to_bytes()
         return seal(b)
+
+
+# ---- FN / Game Mode / Easy-Shift layers (0x21 / 0x22 / 0x23) --------------------
+
+LAYER_SIZE, LAYER_AT = 348, 8
+KIND_NONE = 0x00       # key disabled (factory: Win key in Game Mode / Easy-Shift)
+KIND_FN = 0x06         # the FN key itself
+KIND_MACRO = 0x07      # macro key (Swarm II runs the macro on the PC)
+KIND_INTERNAL = 0x08   # keyboard function (lighting, Win lock, ...), code is firmware-defined
+KIND_EASY_SHIFT = 0x0A # Easy-Shift key (factory: Caps Lock in Game Mode)
+KIND_KEY = 0x0C        # plain HID keyboard usage
+LAYER_KINDS = {KIND_NONE: "disabled", KIND_FN: "fn", KIND_MACRO: "macro", KIND_INTERNAL: "internal",
+               KIND_EASY_SHIFT: "easy_shift", KIND_KEY: "key"}
+
+
+@dataclass
+class Layer:
+    """Reports 0x21 (FN), 0x22 (Game Mode), 0x23 (Easy-Shift).
+
+    Four bytes per key at 8 + 4*index: [code][kind][00][00]. kind 0x0c means
+    `code` is a HID usage; see LAYER_KINDS for the others seen in factory data.
+    """
+
+    report_id: int
+    profile: int
+    entries: list[tuple[int, int]]   # (code, kind) per matrix index
+    raw: bytes = field(repr=False)
+
+    @classmethod
+    def decode(cls, report: bytes) -> "Layer":
+        check(report, None, LAYER_SIZE)
+        if report[0] not in (0x21, 0x22, 0x23):
+            raise ValueError("not a layer report (0x21/0x22/0x23)")
+        e = [(report[LAYER_AT + 4 * i], report[LAYER_AT + 4 * i + 1]) for i in range(KEY_COUNT)]
+        return cls(report[0], report[3], e, bytes(report))
+
+    def remap(self, key: str | int, to: str | int) -> None:
+        """Make physical key `key` send HID usage `to` while this layer is active."""
+        self.entries[matrix_index(key)] = (usage(to), KIND_KEY)
+
+    def disable(self, key: str | int) -> None:
+        self.entries[matrix_index(key)] = (0, KIND_NONE)
+
+    def set_raw(self, key: str | int, code: int, kind: int) -> None:
+        self.entries[matrix_index(key)] = (code, kind)
+
+    def encode(self) -> bytes:
+        b = bytearray(self.raw)
+        for i, (code, kind) in enumerate(self.entries):
+            b[LAYER_AT + 4 * i] = code
+            b[LAYER_AT + 4 * i + 1] = kind
+        return seal(b)
+
+
+# ---- Reactap (0x30), structure guessed from factory data -------------------------
+
+REACTAP_SIZE, REACTAP_AT = 180, 8
+
+
+@dataclass
+class Reactap:
+    """Report 0x30: Reactap key pairs (Swarm II: "BIND SECOND KEY").
+
+    Factory data is two bytes per key at 8 + 2*index holding (index, 0), i.e.
+    every key paired with itself. A bound pair is expected to point each key at
+    the other; the second byte is not known. Read-only until a capture of
+    Swarm II editing it confirms the layout.
+    """
+
+    profile: int
+    entries: list[tuple[int, int]]
+    raw: bytes = field(repr=False)
+
+    @classmethod
+    def decode(cls, report: bytes) -> "Reactap":
+        check(report, 0x30, REACTAP_SIZE)
+        e = [(report[REACTAP_AT + 2 * i], report[REACTAP_AT + 2 * i + 1]) for i in range(KEY_COUNT)]
+        return cls(report[2], e, bytes(report))
+
+    @property
+    def factory(self) -> bool:
+        return all(e == (i, 0) for i, e in enumerate(self.entries))
+
+    def changed(self) -> dict[int, tuple[int, int]]:
+        """Matrix indexes whose entry differs from the factory (index, 0)."""
+        return {i: e for i, e in enumerate(self.entries) if e != (i, 0)}

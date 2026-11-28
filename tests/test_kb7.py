@@ -188,6 +188,27 @@ class BacklightColour(unittest.TestCase):
         self.assertEqual(Backlight.decode(f[5]).color(0, 0), (255, 255, 255))
 
 
+class Layers(unittest.TestCase):
+    def test_layer_decode_and_remap(self):
+        from kb7.keys import KIND_EASY_SHIFT, KIND_KEY, KIND_NONE, Layer, matrix_index, usage
+        g = Layer.decode(FIX["22"])
+        self.assertEqual(g.entries[matrix_index("CapsLock")], (0x0B, KIND_EASY_SHIFT))
+        self.assertEqual(g.entries[matrix_index("LMeta")], (0, KIND_NONE))
+        g.remap("J", "L")
+        out = g.encode()
+        diff = [i for i in range(len(out) - 2) if out[i] != FIX["22"][i]]
+        self.assertEqual(diff, [8 + 4 * matrix_index("J")])
+        self.assertEqual(Layer.decode(out).entries[matrix_index("J")], (usage("L"), KIND_KEY))
+
+    def test_layer_via_device(self):
+        kb = KB7(FakeTransport(blocks={(0, 0xA1): FIX["21"]}))
+        fn = kb.layer(0, "fn")
+        fn.remap("J", "K")
+        kb.write(fn.encode())
+        from kb7.keys import KIND_KEY, matrix_index, usage
+        self.assertEqual(kb.layer(0, "fn").entries[matrix_index("J")], (usage("K"), KIND_KEY))
+
+
 class Catalog(unittest.TestCase):
     # Swarm II placing Steam, eight CS2 tiles and three Streamlabs tiles (capture 12)
     CAPTURED = [

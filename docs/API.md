@@ -109,12 +109,21 @@ hm = kb.hall_modes(0, "game_mode")     # per-key mode (0x2b / 0x2c)
 hm.set("W", "rapid_trigger")           # "normal" | "rapid_trigger" | "dynamic_input"
 kb.write(hm.encode())
 
+fn = kb.layer(0, "fn")                 # "fn" (0x21), "game_mode" (0x22), "easy_shift" (0x23)
+fn.remap("J", "Home")                  # J sends Home while FN is held
+fn.disable("K")                        # or set_raw(key, code, kind); see keys.LAYER_KINDS
+kb.write(fn.encode())
+
+kb.reactap(0).changed()                # Reactap pairs (0x30), read-only for now
+
 di = kb.dynamic_input(0, "game_mode")  # dynamic-input pairs (0x31)
 di.pair("E", "R")                      # also set E's hall mode to "dynamic_input"
 kb.write(di.encode())
 ```
 
-All of the above reproduce Swarm II's own writes byte for byte (see tests).
+All of the above reproduce Swarm II's own writes byte for byte (see tests), except
+the FN / Game Mode / Easy-Shift layers, which follow the factory data layout.
+`kb7ctl remap-key 0 J K --layer fn` does a layer remap from the shell.
 `kb7.keys.FACTORY_LAYOUT` maps matrix index to factory usage, `kb7.keys.usage()`
 and `kb7.keys.matrix_index()` convert names.
 
