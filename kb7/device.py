@@ -285,6 +285,16 @@ class KB7:
         """Show (app name, volume) entries in the screen's volume mixer (live data)."""
         self.t.set_feature(encode_mixer(apps))
 
+    def push_master_volume(self, volume: int, stream_transport=None) -> None:
+        """Show the PC's master volume (0-100) on the keyboard's mixer slider."""
+        from .live import encode_master_volume
+        t = stream_transport or self._stream()
+        try:
+            t.write(b"\x00" + encode_master_volume(volume))
+        finally:
+            if stream_transport is None:
+                t.close()
+
     # ---- live widgets ---------------------------------------------------------
 
     def place_widget(self, cell: int, widget, tile_id: int | None = None) -> None:

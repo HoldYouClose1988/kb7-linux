@@ -218,6 +218,12 @@ Moving a slider in the keyboard's mixer sends input report
 `33 00 03 07 00 <row> 03 <volume> ...` (app; row = entry index in the last 0x28
 report, so 1, 2, ...) on the control interface, continuously while dragging. The PC sets the volume and later sends an updated 0x28.
 
+The keyboard does not take the level shown on the master slider from 0x28: it
+takes it from an `a3` message on interface 1 with one global entry,
+`a3 00 01 | 00 00 0d <vol> 00 01 00 <vol> 00` (Swarm II sends it with its current
+volume, e.g. `5e` = 94; tested from Linux). Swarm II also sent
+`00 03 0e 00 64 64 00 00 00` once, probably the app-level counterpart (not decoded).
+
 ### 6.5 Live widgets (confirmed, tested from Linux)
 
 Widgets such as CPU usage are placed like custom tiles, with report 0x35 carrying the

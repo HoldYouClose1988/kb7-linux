@@ -233,6 +233,12 @@ class MixerEvents(unittest.TestCase):
         self.assertEqual((t.kind, t.cell, t.is_down), ("tile", 9, False))
 
 
+class MasterVolume(unittest.TestCase):
+    def test_master_volume_matches_swarm(self):
+        from kb7.live import encode_master_volume
+        self.assertEqual(encode_master_volume(94)[:12].hex(), "a3000100000d5e0001005e00")
+
+
 class Session(unittest.TestCase):
     def test_start_session_waits_for_confirmation(self):
         t = FakeTransport(globals_={0x09: FIX["09"]})

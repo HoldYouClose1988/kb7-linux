@@ -51,3 +51,19 @@ def encode_widget_values(values) -> bytes:
         b[off:off + 5] = bytes([0x01, cell, kind, state, 0])
         b[off + 5:off + 9] = int(value).to_bytes(4, "little", signed=False)
     return bytes(b)
+
+
+# ---- volume mixer level (stream interface, "a3" global entry) ----------------------
+
+def encode_master_volume(volume: int) -> bytes:
+    """64-byte message setting the master level shown in the keyboard's volume mixer.
+
+    The volume inside report 0x28 is not used for this: the keyboard shows the
+    level from this message (seen from Swarm II as 00 00 0d 5e 00 01 00 5e, i.e.
+    94 %; tested from Linux with 30 and 75). Send it whenever the PC volume changes.
+    """
+    v = max(0, min(100, int(volume)))
+    b = bytearray(WIDGET_PACKET)
+    b[0], b[2] = 0xA3, 1
+    b[3:12] = bytes([0x00, 0x00, 0x0D, v, 0x00, 0x01, 0x00, v, 0x00])
+    return bytes(b)
