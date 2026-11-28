@@ -378,7 +378,7 @@ stops; Swarm II's default animated effect is such a PC-side stream. Unplugging t
 keyboard brings the onboard effect back. Other
 messages on this channel: `a3 00 01 ...` commands (e.g. `a3 00 01 00 00 0d 5e 00 01
 00 5e`, sent periodically; `a3 00 01 00 03 0e 00 64 64` after a display change), and
-the background upload (6.5).
+the background upload (6.6) and live widget values (6.5).
 
 The onboard lighting modes in report 0x11 (section 7.6) are a separate mechanism.
 
