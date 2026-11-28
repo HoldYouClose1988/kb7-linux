@@ -5,3 +5,4 @@ dist/
 *.pcap
 *.pcapng
 kb7-backup*.json
+widgets.json
