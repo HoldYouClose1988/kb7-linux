@@ -17,6 +17,7 @@ import fcntl
 import glob
 import os
 import select
+import time
 from dataclasses import dataclass
 
 from .errors import DeviceNotFound
@@ -86,15 +87,28 @@ class HidrawTransport:
             os.close(self.fd)
             self.fd = -1
 
+    RETRIES = 4
+
+    def _ioctl(self, req, buf):
+        # The keyboard stalls requests (EPIPE) while it is busy, e.g. right after a
+        # tile change or while it redraws the screen; a short wait and retry works.
+        for attempt in range(self.RETRIES + 1):
+            try:
+                return fcntl.ioctl(self.fd, req, buf, True)
+            except BrokenPipeError:
+                if attempt == self.RETRIES:
+                    raise
+                time.sleep(0.15 * (attempt + 1))
+
     def get_feature(self, report_id: int, size: int) -> bytes:
         buf = bytearray(size)
         buf[0] = report_id
-        n = fcntl.ioctl(self.fd, _hidiocgfeature(size), buf, True)
+        n = self._ioctl(_hidiocgfeature(size), buf)
         return bytes(buf[:n])
 
     def set_feature(self, data: bytes) -> None:
         buf = bytearray(data)
-        fcntl.ioctl(self.fd, _hidiocsfeature(len(buf)), buf, True)
+        self._ioctl(_hidiocsfeature(len(buf)), buf)
 
     def read(self, timeout: float | None = None) -> bytes | None:
         """Read one input report, or None on timeout."""
