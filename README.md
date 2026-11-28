@@ -17,7 +17,7 @@ AI assistant at [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTO
 |---|---|
 | Find the keyboard, read every config block, backup/restore | working |
 | Touchscreen layout (move/swap built-in tiles) | working, write confirmed |
-| Remap a touchscreen cell to any key | experimental, matches Swarm II's write |
+| Remap a touchscreen cell to any key | working (tested: cell 5 -> F13), experimental beyond page 1 |
 | Profile names | read |
 | Dial, media keys, tile presses, touch, vendor events | decoded |
 | Live data on the screen (volume mixer entry) | experimental |
