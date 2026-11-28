@@ -79,13 +79,27 @@ def send_frame(transport, frame: Frame | bytes, timeout: float = 0.5) -> None:
     The keyboard refuses frames (answers 32 ff, or nothing) until it is in PC
     mode: call KB7.start_session() once after it powers up.
     """
+    if not send_frame_lenient(transport, frame, timeout):
+        raise IOError("lighting frame not acknowledged")
+
+
+def send_frame_lenient(transport, frame: Frame | bytes, timeout: float = 0.3) -> bool:
+    """Send all six packets of a frame, like Swarm II; True if each was acknowledged.
+
+    Never stops halfway: if the keyboard missed a packet it answers 32 ff until it
+    gets the packet number it is waiting for, so finishing the frame puts both
+    sides back in step. Stopping early leaves it waiting, and it then refuses
+    every new frame (and has been seen to restart).
+    """
     while transport.read(0) is not None:      # drop late answers from earlier frames
         pass
+    ok = True
     for p in frame_packets(frame):
         transport.write(b"\x00" + p)
         r = transport.read(timeout)
         if r is None or bytes(r[:2]) != bytes([0x32, p[1]]):
-            raise IOError(f"no acknowledgement for lighting packet {p[1]}")
+            ok = False
+    return ok
 
 
 # ---- which LED belongs to which key (from Swarm II's KB7 tables) ------------------

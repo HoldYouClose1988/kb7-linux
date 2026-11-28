@@ -445,8 +445,11 @@ After a power-up the keyboard refuses lighting frames (`32 ff` or no answer) unt
 the PC sends feature report `0e 05 01 00 00`. About 1.8 s later the keyboard
 confirms with vendor event `03 00 31 20 xx xx xx 00`; Swarm II then sends a volume
 mixer report (0x28) and starts streaming. The mode lasts until the next power-up.
-A frame cut off midway leaves the keyboard expecting the next packet, so a new
-frame's packet 1 is refused (`32 ff`); finish frames, or drop stale answers first.
+If the keyboard misses a packet it keeps expecting that packet number and answers
+`32 ff` to everything else. Swarm II always sends all six packets of a frame anyway;
+the keyboard accepts again once the numbers line up, and the next frame is normal.
+Stopping a frame halfway (and retrying packet 1) keeps it refusing forever and has
+been seen to make it restart.
 `KB7.start_session()` / `kb7ctl session` do the start-up; `show_lighting()` calls it
 by itself when the first frame is refused.
 
