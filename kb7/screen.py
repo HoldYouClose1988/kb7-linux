@@ -38,6 +38,8 @@ class Slot:
     def name(self) -> str:
         if self.type == 0:
             return "(empty)"
+        if self.type not in SLOT_SIZES:
+            return f"(unknown slot type {self.type})"
         return BUILTIN_FUNCTIONS.get(self.function, f"function 0x{self.function:02x}")
 
 
