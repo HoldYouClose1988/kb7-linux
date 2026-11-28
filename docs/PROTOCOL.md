@@ -439,6 +439,17 @@ keys on unlit ones; the remaining 16 LEDs are the six buttons above the keys
 (row 5, columns 5-10: previous, next, game mode, profile, mic mute, light off) and
 the 10-LED light bar (row 6). The same grid is used by the onboard report 0x11.
 
+### 8.2 PC mode (report 0x0e, confirmed)
+
+After a power-up the keyboard refuses lighting frames (`32 ff` or no answer) until
+the PC sends feature report `0e 05 01 00 00`. About 1.8 s later the keyboard
+confirms with vendor event `03 00 31 20 xx xx xx 00`; Swarm II then sends a volume
+mixer report (0x28) and starts streaming. The mode lasts until the next power-up.
+A frame cut off midway leaves the keyboard expecting the next packet, so a new
+frame's packet 1 is refused (`32 ff`); finish frames, or drop stale answers first.
+`KB7.start_session()` / `kb7ctl session` do the start-up; `show_lighting()` calls it
+by itself when the first frame is refused.
+
 ## 9. Input events on the control interface (decoded)
 
 | Report | Content |

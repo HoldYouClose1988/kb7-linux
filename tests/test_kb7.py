@@ -222,6 +222,20 @@ class KeyLeds(unittest.TestCase):
         self.assertEqual(us | rest, set(LED_POSITIONS))
 
 
+class Session(unittest.TestCase):
+    def test_start_session_waits_for_confirmation(self):
+        t = FakeTransport(globals_={0x09: FIX["09"]})
+        t.inputs = [bytes.fromhex("0300 3120eae90100".replace(" ", ""))]
+        kb = KB7(t)
+        self.assertTrue(kb.start_session(timeout=0.1))
+        self.assertIn(bytes([0x0E, 0x05, 0x01, 0x00, 0x00]), t.writes)
+        self.assertEqual(t.writes[-1][0], 0x28)
+
+    def test_start_session_without_answer(self):
+        kb = KB7(FakeTransport(globals_={0x09: FIX["09"]}))
+        self.assertFalse(kb.start_session(timeout=0.05, mixer=False))
+
+
 class Catalog(unittest.TestCase):
     # Swarm II placing Steam, eight CS2 tiles and three Streamlabs tiles (capture 12)
     CAPTURED = [

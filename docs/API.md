@@ -149,6 +149,9 @@ kb.push_mixer([("SystemVolume", 80), ("Firefox", 100)])   # live volume-mixer en
 
 ## Live lighting
 
+After the keyboard powers up it only accepts live frames in PC mode:
+`kb.start_session()` (about 2 s; `show_lighting()` does it automatically when needed).
+
 `kb7.lighting.key_led("W")` gives the LED grid position of a key (`KEY_LEDS` maps every
 matrix index), `BUTTON_LEDS` the six buttons above the keys and `LIGHTBAR_LEDS` the
 light bar. Use them with `Frame.set()` for live colours, or with

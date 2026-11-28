@@ -74,7 +74,13 @@ def frame_packets(frame: Frame | bytes) -> list[bytes]:
 
 
 def send_frame(transport, frame: Frame | bytes, timeout: float = 0.5) -> None:
-    """Send one frame and wait for the six acknowledgements."""
+    """Send one frame and wait for the six acknowledgements.
+
+    The keyboard refuses frames (answers 32 ff, or nothing) until it is in PC
+    mode: call KB7.start_session() once after it powers up.
+    """
+    while transport.read(0) is not None:      # drop late answers from earlier frames
+        pass
     for p in frame_packets(frame):
         transport.write(b"\x00" + p)
         r = transport.read(timeout)

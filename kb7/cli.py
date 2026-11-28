@@ -54,6 +54,7 @@ def main(argv=None) -> int:
     dp = sub.add_parser("display", help="screen brightness (20-100) and timeout (minutes, 0 = never)")
     dp.add_argument("--brightness", type=int)
     dp.add_argument("--timeout", type=int)
+    sub.add_parser("session", help="switch the keyboard to PC mode (needed for live lighting after power-up)")
     sub.add_parser("tiles", help="list every tile the driver can place (kb7.catalog)")
     wg = sub.add_parser("widget", help="put a tile in a screen cell (see 'kb7ctl tiles')")
     wg.add_argument("cell", type=int)
@@ -148,6 +149,8 @@ def main(argv=None) -> int:
                 kb.set_backlight(a.profile, mode, a.speed, a.brightness, color)
             b = kb.backlight(a.profile)
             print(f"profile {a.profile}: {b.mode_name}, speed {b.speed}, brightness {b.brightness}")
+        elif a.cmd == "session":
+            print("PC mode on" if kb.start_session() else "no confirmation from the keyboard")
         elif a.cmd == "display":
             if a.brightness is not None or a.timeout is not None:
                 kb.set_display(a.brightness, a.timeout)

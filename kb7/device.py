@@ -321,6 +321,35 @@ class KB7:
             if stream_transport is None:
                 t.close()
 
+    # ---- PC session ------------------------------------------------------------
+
+    SESSION_ID = 0x0E
+
+    def start_session(self, timeout: float = 4.0, mixer: bool = True) -> bool:
+        """Switch the keyboard into PC mode, as Swarm II does when it connects.
+
+        Needed once per power-up before the keyboard accepts live lighting frames:
+        it answers report 0x0e after about 1.8 s with vendor event 03 00 31 20 ...,
+        and frames sent before that are refused. Like Swarm II this then sends a
+        one-entry volume mixer report. Returns True when the confirmation arrived.
+        """
+        self.read_global(0x09)
+        self.t.set_feature(bytes([self.SESSION_ID, 0x05, 0x01, 0x00, 0x00]))
+        ok = False
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            r = self.t.read(max(0.0, end - time.monotonic()))
+            if r is None:
+                break
+            r = bytes(r)
+            if len(r) >= 4 and r[0] == 0x03 and r[2] == 0x31 and r[3] == 0x20:
+                ok = True
+                break
+        if mixer:
+            self.push_mixer([("SystemVolume", 100)])
+            time.sleep(0.3)
+        return ok
+
     # ---- live lighting ---------------------------------------------------------
 
     def _stream(self):
@@ -341,9 +370,18 @@ class KB7:
         try:
             if isinstance(frames, (Frame, bytes, bytearray)):
                 frames = [frames]
+            retried = False
             for f in frames:
                 start = time.monotonic()
-                send_frame(t, f)
+                try:
+                    send_frame(t, f)
+                except IOError:
+                    if retried:
+                        raise
+                    # not in PC mode yet (fresh power-up): switch, then resend
+                    retried = True
+                    self.start_session()
+                    send_frame(t, f)
                 time.sleep(max(0.0, 1.0 / fps - (time.monotonic() - start)))
         finally:
             if stream_transport is None:
