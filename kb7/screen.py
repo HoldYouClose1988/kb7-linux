@@ -8,7 +8,7 @@ Three reports describe it (firmware 1.41):
 
   0x25 ScreenLayout  which widget or key sits in each cell             (confirmed)
   0x29 ScreenKeys    key code + label for cells configured as "remap"  (confirmed, cells 3 and 5)
-  0x35 cell mode     switches one cell to "remap" so 0x29 is used      (observed once)
+  0x35 cell mode     turns a cell into a custom tile (remap or macro)  (confirmed)
 
 Moving built-in tiles only rewrites 0x25. Remapping a cell writes its 0x29 entry
 and then a 0x35 command. The firmware names some keys itself (usage 0x48 shows
@@ -25,11 +25,16 @@ LAYOUT_ID, LAYOUT_SIZE, LAYOUT_HEADER_AT, LAYOUT_CELLS_AT = 0x25, 164, 0x06, 0x0
 KEYS_ID, KEYS_SIZE, KEYS_AT, KEY_ENTRY, KEY_CELLS = 0x29, 584, 0x08, 16, 35
 CELL_MODE_ID = 0x35
 KIND_KEY = 0x0C          # entry kind for a plain keyboard key
+KIND_MACRO = 0x07        # entry kind for a macro tile (macro played by Swarm II on the PC)
+LABEL_MAX = 10           # longest label Swarm II writes
 MODE_REMAP = 0x01
+MODE_MACRO = 0x03
 
-# Cell types seen so far. 3 and 2 are confirmed; values like 0x3b, 0x3e, 0x48
-# appear on the icon widgets in the top row and are not decoded yet.
+# Cell types seen so far. 3 and 2 are built-in key tiles; 5 is a custom tile
+# (remapped key or macro, configured through 0x29/0x35). Values like 0x3b, 0x3e,
+# 0x48 appear on the icon widgets in the top row and are not decoded yet.
 CELL_SIZES = {3: "1x1", 2: "2x1"}
+CELL_CUSTOM = 5
 
 # Function ids used by built-in keyboard tiles (Swarm II app_id minus 1).
 BUILTIN_FUNCTIONS = {
@@ -50,6 +55,8 @@ class Cell:
     def name(self) -> str:
         if self.type == 0:
             return "(empty)"
+        if self.type == CELL_CUSTOM:
+            return "(custom tile)"
         if self.type not in CELL_SIZES:
             return f"(widget type 0x{self.type:02x})"
         return BUILTIN_FUNCTIONS.get(self.function, f"function 0x{self.function:02x}")
@@ -100,8 +107,9 @@ class ScreenLayout:
 class ScreenKey:
     cell: int        # touchscreen cell this entry belongs to
     usage: int       # HID keyboard usage sent when the remapped tile is pressed
-    kind: int        # 0x0c for plain keyboard keys
-    label: str       # shown on the tile when the firmware has no own name for the key (max 12)
+    kind: int        # 0x0c plain key, 0x07 macro
+    label: str       # shown on the tile when the firmware has no own name for the key
+    tag: int = 0     # byte just before the entry; 1 on macro tiles (macro number?)
 
     @property
     def offset(self) -> int:
@@ -124,7 +132,7 @@ class ScreenKeys:
             off = KEYS_AT + KEY_ENTRY * cell
             e = report[off:off + KEY_ENTRY]
             label = e[3:].split(b"\0")[0].decode("ascii", "replace")
-            entries.append(ScreenKey(cell, e[0], e[1], label))
+            entries.append(ScreenKey(cell, e[0], e[1], label, report[off - 1]))
         return cls(profile=report[3], entries=entries, raw=bytes(report))
 
     def used(self) -> list[ScreenKey]:
@@ -140,11 +148,12 @@ class ScreenKeys:
         b[3] = self.profile
         for e in self.entries:
             label = e.label.encode("ascii")
-            if len(label) > 12:
-                raise ValueError(f"label too long (12 chars max): {e.label!r}")
+            if len(label) > LABEL_MAX:
+                raise ValueError(f"label too long ({LABEL_MAX} chars max): {e.label!r}")
             off = e.offset
             # Only the label bytes are rewritten up to the terminator, like Swarm II,
             # so stale bytes after it are kept and unchanged entries encode identically.
+            b[off - 1] = e.tag
             b[off] = e.usage
             b[off + 1] = e.kind
             old = bytes(b[off + 3:off + KEY_ENTRY]).split(b"\0")[0]
@@ -153,13 +162,15 @@ class ScreenKeys:
         return seal(b)
 
 
-def encode_cell_mode(cell: int, mode: int = MODE_REMAP, page: int = 1, arg: int = 0x05) -> bytes:
-    """Report 0x35: switch a cell's mode (observed: page 1, cell 3, remap).
+def encode_cell_mode(cell: int, mode: int = MODE_REMAP, tile_id: int = 0) -> bytes:
+    """Report 0x35: turn a cell into a custom tile.
 
-    Captured from Swarm II remapping cell 3 on page 1 of profile 0:
-        35 0c 01 03 01 00 05 00 00 00 4b 00
-    Only `cell` has been seen to vary with the tile; `page` and `arg` are guesses.
+    Layout: 35 0c <mode> <cell> 01 00 <type 05> 00 <tile id> 00 <sum16>
+    Captured from Swarm II:
+        remap key on cell 3:   35 0c 01 03 01 00 05 00 00 00 4b 00
+        macro tile on cell 2:  35 0c 03 02 01 00 05 00 02 00 4e 00
+    The keyboard then marks the cell as type 5 in the layout (0x25) by itself.
     """
     b = bytearray(12)
-    b[0], b[2], b[3], b[4], b[6] = CELL_MODE_ID, page, cell, mode, arg
+    b[0], b[2], b[3], b[4], b[6], b[8] = CELL_MODE_ID, mode, cell, 1, CELL_CUSTOM, tile_id
     return seal(b)

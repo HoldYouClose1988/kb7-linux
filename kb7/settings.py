@@ -1,0 +1,146 @@
+"""Device-wide and smaller per-profile settings.
+
+Status (firmware 1.41, from Swarm II captures):
+  0x24 overall actuation   one byte per profile at 2 + profile      (confirmed)
+  0x16 profile names       20-byte slots, Swarm II writes them      (confirmed)
+  0x0d misc / display      byte 2 and 3 change with screen timeout and brightness; no checksum
+  0x17 wheel (dial)        4-byte action entries from offset 8      (decoded)
+  0x28 volume mixer        live list of apps and volumes            (confirmed)
+"""
+from __future__ import annotations
+
+import struct
+from dataclasses import dataclass, field
+
+from .protocol import check, seal
+
+# ---- 0x24 overall actuation (global) ----------------------------------------
+
+OVERALL_ID, OVERALL_SIZE, OVERALL_AT = 0x24, 16, 2
+
+
+def decode_overall_actuation(report: bytes) -> list[int]:
+    """Overall actuation value per profile (raw units; factory 0x0c)."""
+    check(report, OVERALL_ID, OVERALL_SIZE)
+    return list(report[OVERALL_AT:OVERALL_AT + 5])
+
+
+def encode_overall_actuation(report: bytes, profile: int, value: int) -> bytes:
+    b = bytearray(check(report, OVERALL_ID, OVERALL_SIZE))
+    b[OVERALL_AT + profile] = value
+    return seal(b)
+
+
+# ---- 0x16 profile names (global) ---------------------------------------------
+
+NAMES_ID, NAMES_SIZE, NAME_AT, NAME_STRIDE = 0x16, 104, 2, 20
+
+
+def encode_profile_name(report: bytes, profile: int, name: str) -> bytes:
+    """Swarm II zero-fills the whole 20-byte slot and writes the new name."""
+    raw = name.encode("ascii")
+    if len(raw) > NAME_STRIDE - 1:
+        raise ValueError(f"profile name longer than {NAME_STRIDE - 1} characters")
+    b = bytearray(check(report, NAMES_ID, NAMES_SIZE))
+    off = NAME_AT + profile * NAME_STRIDE
+    b[off:off + NAME_STRIDE] = raw.ljust(NAME_STRIDE, b"\0")
+    return seal(b)
+
+
+# ---- 0x0d misc / display (global) ---------------------------------------------
+
+MISC_ID, MISC_SIZE = 0x0D, 20
+
+
+@dataclass
+class Misc:
+    """Report 0x0d. Bytes 2 and 3 changed when the screen timeout and screen
+    brightness were changed in Swarm II (factory 00 08; values seen 0f/05 and
+    06/02/0a). Which byte is which is not pinned down; the rest is unknown."""
+
+    raw: bytes
+
+    @classmethod
+    def decode(cls, report: bytes) -> "Misc":
+        # 0x0d carries no checksum: only id and length are checked.
+        if report[0] != MISC_ID or len(report) != MISC_SIZE or report[1] != MISC_SIZE:
+            raise ValueError("not a 0x0d misc report")
+        return cls(bytes(report))
+
+    @property
+    def display_a(self) -> int:
+        return self.raw[2]
+
+    @property
+    def display_b(self) -> int:
+        return self.raw[3]
+
+    def with_bytes(self, **offsets: int) -> bytes:
+        """Return a copy with raw bytes changed, e.g. with_bytes(b3=0x0a). No checksum."""
+        b = bytearray(self.raw)
+        for k, v in offsets.items():
+            b[int(k[1:])] = v
+        return bytes(b)
+
+
+# ---- 0x17 wheel / dial actions (per profile) ----------------------------------
+
+WHEEL_ID, WHEEL_SIZE, WHEEL_AT = 0x17, 44, 8
+
+
+@dataclass
+class WheelAction:
+    code: int
+    type: int    # 0x03 and 0x08 seen; see PROTOCOL.md
+
+
+@dataclass
+class Wheel:
+    """Report 0x17: action entries for the dial and its buttons.
+
+    Factory entries 1 and 2 are (07, 03) and (08, 03), the dial's volume down/up.
+    Choosing "change tracks" in Swarm II made them (0f, 08) and (0e, 08).
+    """
+
+    profile: int
+    actions: list[WheelAction]
+    raw: bytes = field(repr=False)
+
+    @classmethod
+    def decode(cls, report: bytes) -> "Wheel":
+        check(report, WHEEL_ID, WHEEL_SIZE)
+        acts = [WheelAction(report[o], report[o + 1]) for o in range(WHEEL_AT, WHEEL_SIZE - 6, 4)]
+        return cls(report[2], acts, bytes(report))
+
+    def encode(self) -> bytes:
+        b = bytearray(self.raw)
+        b[2] = self.profile
+        for i, a in enumerate(self.actions):
+            b[WHEEL_AT + 4 * i], b[WHEEL_AT + 4 * i + 1] = a.code, a.type
+        return seal(b)
+
+
+# ---- 0x28 volume mixer (live) --------------------------------------------------
+
+MIXER_ID, MIXER_SIZE, MIXER_AT, MIXER_ENTRY, MIXER_NAME = 0x28, 308, 5, 43, 41
+
+
+def encode_mixer(apps: list[tuple[str, int]]) -> bytes:
+    """Report 0x28 with up to 7 (name, volume 0-100) entries, as Swarm II sends it.
+
+    Layout: 28 34 01 <count> 00, then 43-byte entries [index][name, 41 bytes][volume].
+    """
+    if not 1 <= len(apps) <= (MIXER_SIZE - MIXER_AT - 2) // MIXER_ENTRY:
+        raise ValueError("1 to 7 mixer entries")
+    b = bytearray(MIXER_SIZE)
+    b[0] = MIXER_ID
+    b[3] = len(apps)
+    for i, (name, vol) in enumerate(apps):
+        raw = name.encode("ascii", "replace")[:MIXER_NAME]
+        if not 0 <= vol <= 100:
+            raise ValueError("volume must be 0-100")
+        off = MIXER_AT + MIXER_ENTRY * i
+        b[off] = i
+        b[off + 1:off + 1 + len(raw)] = raw
+        b[off + 1 + MIXER_NAME] = vol
+    return seal(b)

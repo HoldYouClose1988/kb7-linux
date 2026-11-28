@@ -78,21 +78,21 @@ Per-profile blocks, in the order Swarm II reads them:
 
 | Code | Report | Size | Swarm II name | Driver name | Layout |
 |---|---|---|---|---|---|
-| `a0` | `0x20` | 92 | Primary Layer | primary_layer | observed: HID usages in key-matrix order |
+| `a0` | `0x20` | 92 | Primary Layer | primary_layer | **confirmed**: section 7.1 |
 | `a2` | `0x22` | 348 | Game Mode Layer | game_mode_layer | observed: 4-byte entries from offset 6, `[usage][kind][flag][type]`; type `7` marks a macro key |
 | `a3` | `0x23` | 348 | Easy-Shift Layer | easy_shift_layer | observed: same format |
 | `a1` | `0x21` | 348 | FN1 Layer | fn_layer | observed: same format, some kind `08` entries |
-| `a5` | `0x26` | 176 | Game Mode per-key Actuation Point | game_mode_actuation | observed: `ff` = use the overall value |
-| `a6` | `0x27` | 176 | Easy-Shift per-key Actuation Point | easy_shift_actuation | observed: same |
+| `a5` | `0x26` | 176 | Game Mode per-key Actuation Point | game_mode_actuation | **confirmed**: section 7.2 |
+| `a6` | `0x27` | 176 | Easy-Shift per-key Actuation Point | easy_shift_actuation | same format as `0x26` |
 | `b3` | `0x30` | 180 | Reactap (rapid trigger) | reactap | observed |
-| `ab` | `0x2b` | 92 | Game Mode Hall Effect | game_mode_hall_effect | observed: zeros by default |
-| `ac` | `0x2c` | 92 | Easy-Shift Hall Effect | easy_shift_hall_effect | observed: zeros by default |
+| `ab` | `0x2b` | 92 | Game Mode Hall Effect | game_mode_hall_effect | **confirmed**: per-key mode, section 7.3 |
+| `ac` | `0x2c` | 92 | Easy-Shift Hall Effect | easy_shift_hall_effect | same format as `0x2b` |
 | `a8` | `0x2d` | 16 | Multiple Input Actuation Point | multi_input_actuation | observed: `00 0a 14 1e 00 0a 14 1e` |
-| `b0` | `0x11` | 348 | Backlight | backlight | observed |
-| `af` | `0x17` | 44 | Wheel Button | wheel_button | observed |
+| `b0` | `0x11` | 348 | Backlight | backlight | partly decoded, section 7.6 |
+| `af` | `0x17` | 44 | Wheel Button | wheel_button | **decoded**: section 7.5 |
 | `b8` | `0x25` | 164 | LCD | screen_layout | **confirmed**, section 6.1 |
 | `b9` | `0x29` | 584 | Screen Key | screen_keys | **confirmed**, section 6.2 |
-| `b4` | `0x31` | 688 | Game Mode Directional Input | game_mode_directional_input | observed (sub-index byte `00`) |
+| `b4` | `0x31` | 688 | Game Mode Directional Input | game_mode_directional_input | **confirmed** (Swarm II calls it "dynamic input"), section 7.4 |
 | `b5` | `0x31` | 688 | Easy-Shift Directional Input | easy_shift_directional_input | observed (sub-index byte `01`) |
 | `b6` | `0x32` | 176 | Game Mode Directional Input Actuation Point | game_mode_directional_actuation | observed (sub `00`) |
 | `b7` | `0x32` | 176 | Easy-Shift Directional Input Actuation Point | easy_shift_directional_actuation | observed (sub `01`) |
@@ -101,9 +101,9 @@ Global reports. Read `0x09` first: a cold GET of other reports can stall (EPIPE)
 
 | Report | Size | Swarm II name | Layout |
 |---|---|---|---|
-| `0x16` | 104 | Profile Name | **decoded**: five names, 20-byte slots from offset 2, NUL-terminated. Read after `SET 05 [05 00 ba 00]`. Swarm II also writes it ("Write profile name") |
-| `0x0d` | 20 | Misc | observed |
-| `0x24` | 16 | Overall Actuation Point | observed: e.g. `24 10 0c 0c 0c 0c 0c ...` (one value per profile?) |
+| `0x16` | 104 | Profile Name | **confirmed**: five names, 20-byte slots from offset 2, NUL-terminated. Read after `SET 05 [05 00 ba 00]`. Renaming writes the whole report with the slot zero-filled |
+| `0x0d` | 20 | Misc | bytes 2-3 follow screen timeout / brightness; **no checksum**; section 7.7 |
+| `0x24` | 16 | Overall Actuation Point | **confirmed**: one byte per profile at `2 + profile`, factory `0x0c` |
 | `0x09` | 13 | status | observed: read first by Swarm II, e.g. `09 0d 8d 64 64 00 ff 03 01 00 0f 00 00` |
 | `0x06` | 4 | ? | observed: e.g. `06 04 00 05` |
 
@@ -113,7 +113,7 @@ Other reports the KB7 module builds (sizes from its code; contents not studied y
 |---|---|---|
 | `0x0e` | 5 | sent at session start: `0e 05 01 00 00` |
 | `0xa5` | 4 | sent at session start: `a5 f2 00 00` |
-| `0x28` | 308 | live volume-mixer entry (section 6.4) |
+| `0x28` | 308 | live volume mixer (section 6.4) |
 | `0x2a` | 17 | unknown |
 | `0x2e` | 1044 | macro data, read per macro key |
 | `0x35` | 12 | screen cell mode (section 6.3) |
@@ -155,7 +155,9 @@ write byte for byte.
 
 ```
 offset 0x000  29 48 02 <profile> 00 00 00 00
-offset 0x008  one 16-byte entry per cell: [usage] [kind] [00] [label, 13 bytes, NUL-padded]
+offset 0x008  one 16-byte entry per cell: [usage] [kind] [00] [label, NUL-padded]
+              (Swarm II writes labels of up to 10 characters; the last byte of each
+              entry is a tag for the next cell, 01 before a macro tile)
 offset 0x238  trailing bytes (unknown), then sum16 at 0x246
 ```
 
@@ -188,14 +190,120 @@ The key itself is sent through the boot-keyboard interface like a normal keypres
 interface also reports a `0x33` tile event. Pressing it sent Pause through the boot keyboard
 interface, plus vendor event `03 00 02 1c 01` / `... 00`.
 
-### 6.4 Live data from the PC (observed)
+Macro tiles work the same way but with kind `07` in the 0x29 entry and mode `03` in
+0x35. Swarm II placing a macro on cell 2 sent:
 
-While running, Swarm II pushed a volume-mixer entry as feature report `0x28`
-(308 bytes): `28 34 01 01 00 00` + `"SystemVolume"` at offset 6 + volume `0x64`
-at offset 0x2f + sum16. Swarm II's widget list (CPU, RAM, OBS, Discord, CS2 stats,
-battery...) suggests other live widgets use similar pushes.
+```
+SET 0x29  cell 2 entry: 00 07 00 "T AWP weap"   (the byte before the entry became 01)
+SET 0x35  35 0c 03 02 01 00 05 00 02 00 4e 00
+```
 
-## 7. Interface 1 stream (observed)
+General 0x35 layout: `[35][0c][mode][cell][01][00][05][00][tile id][00][sum16]`, mode
+`01` = remapped key, `03` = macro. The keyboard then shows the cell as type `05` in
+0x25. The macro's key sequence is **not** sent to the keyboard: tapping the tile sends
+an event and Swarm II plays the macro on the PC through its virtual HID driver
+(the KB7 entry in Swarm II's device list has `VirtualHID=1`). On first use Swarm II
+installed that driver, which briefly disconnected the keyboard.
+
+### 6.4 Live data from the PC (confirmed)
+
+Swarm II keeps the screen's volume mixer current with feature report `0x28`
+(308 bytes): `28 34 01 <count> 00`, then 43-byte entries `[index][name, 41 bytes ASCII]
+[volume 0-100]`, then sum16. Seen with one entry ("SystemVolume") and two
+("SystemVolume", "Mozilla Firefox"). The keyboard answers with vendor event
+`03 00 31 00 ...`.
+
+### 6.5 Background image upload (observed)
+
+Setting a custom background in Swarm II streamed the image over **interface 1**
+(the 64-byte OUT channel, report-less), not as feature reports:
+
+```
+a5 00                          start
+repeat per 4096-byte sector:
+  a5 f1                        begin sector
+  a5 3e <62 bytes>  x66        data packets: a5 <length> <data>
+  a5 04 <4 bytes>              last 4 bytes of the sector
+  a5 f2                        end sector
+a5 02 <2 bytes>                final partial data
+a5 ff                          end
+```
+
+The device answers each packet on the IN endpoint (`ff ff` for data, the command
+byte echoed for `f1`/`f2`). The first transfer was exactly **768,000 bytes: a raw
+480 x 800 (portrait) RGB565 little-endian frame**, i.e. the screen is 480 x 800.
+A second transfer (`a5 40` ... `a5 ff`, 63,048 bytes) followed, purpose unknown
+(thumbnail?). In this capture the new background did **not** appear on the screen,
+so a step to activate it is still missing. Not implemented in the driver yet.
+
+## 7. Keys, actuation, lighting and dial
+
+Every physical key has a **matrix index** 0-84. The factory Primary layer (0x20)
+lists the HID usage of each index, which serves as the key map:
+
+```
+29 1f 39 64 3b 21 07 06 3e 25 0c 05 40 27 0f 37 43 2a 28 e4 3a 2b 04 1d 3c 22 09
+19 3f 17 0b 11 41 2d 33 38 44 2f e5 50 35 14 16 e0 3d 08 0a e2 23 1c 0d 10 42 12
+34 e6 45 30 52 51 1e 1a e1 e3 20 15 1b 2c 24 18 0e 36 26 13 32 65 2e 31 f1 4f 8a
+87 8b 88 89
+```
+
+(e.g. index 0 = Esc `29`, 2 = Caps Lock `39`, 45 = E, 61 = W, 65 = R, 70 = K, 78 = Fn `f1`.)
+Every key press also produces vendor event `03 00 02 <index> <1/0>`.
+
+### 7.1 Primary layer, report 0x20 (confirmed)
+
+`20 5c <profile> 00 00`, then 85 bytes: the usage each key sends, by matrix index,
+then sum16. Remapping K to L in Swarm II changed byte `5 + 70` from `0e` to `0f`;
+F8 to F7 changed byte `5 + 32` from `41` to `40`.
+
+The Game Mode, Easy-Shift and FN1 layers (0x22, 0x23, 0x21) hold 85 4-byte entries
+from offset 6, `[?][?][usage][kind]`, kind `0c` = key, `07` = macro, `08` seen on Fn.
+Not exercised yet.
+
+### 7.2 Per-key actuation, reports 0x26 / 0x27 (confirmed)
+
+`26 b0 <profile> 00`, then two bytes per key at `4 + 2 * index`, `ff ff` = use the
+profile's overall value (0x24). Setting W in Swarm II wrote `0d 0d` at 0x7e (W = 61).
+The overall value is per profile in report 0x24 at `2 + profile` (factory `0c`;
+setting it in Swarm II wrote `10`). Units are probably 0.1 mm (factory 1.2 mm).
+
+### 7.3 Per-key Hall-effect mode, reports 0x2b / 0x2c (confirmed)
+
+`2b 5c <profile> 00 00`, then one byte per key at `5 + index`: `00` normal,
+`01` rapid trigger (set for W), `05` dynamic input (set for E).
+
+### 7.4 Dynamic input, report 0x31 (confirmed once)
+
+`31 b0 02 <profile> <sub>` (sub 0 = Game Mode, 1 = Easy-Shift), then 85 8-byte entries
+from offset 8: `[usage][0c][00][partner usage][00][param][00][00]`. Pairing E with R
+made E's entry `08 0c 00 15 00 06 00 00` (and E's 0x2b mode `05`). Report 0x32 holds the
+matching dynamic-input actuation points (not exercised yet).
+
+### 7.5 Dial / wheel, report 0x17 (decoded)
+
+`17 2c <profile> 00 ...`, 4-byte action entries `[code][type][00][00]` from offset 8.
+Factory entries 1 and 2 are `07 03` and `08 03` (volume down / up). Choosing "change
+tracks" made them `0f 08` and `0e 08`. Other entries (factory `04 03`, `02 03`, `03 03`,
+`0b 08`, `01 08`, `08 0b`) belong to the dial button and action bar.
+
+### 7.6 Backlight, report 0x11 (partly decoded)
+
+`11 5c 01 <profile> <mode> 06 <brightness?> <?> 01 00`, then 7 rows of 48 bytes
+(three 16-byte groups per row). Factory mode `0a` with rainbow-like values in groups
+1-2 and `ff` in group 3. Static red: mode `01`, byte 6 `64` -> `63`, byte 7 `09` -> `0b`,
+group 1 = `80`, group 2 = `00`, group 3 unchanged `ff`. A later write changed the mode
+to `0b`. The colour encoding is not understood yet: a capture with other colours is
+needed.
+
+### 7.7 Misc / display, report 0x0d (partly decoded)
+
+`0d 14 <a> <b> 00 0f 64 00 ...` (20 bytes, no checksum). Changing the screen
+brightness and timeout in Swarm II changed `a` (`00` -> `0f` -> `05`) and `b`
+(`08` -> `06` -> `02` -> `0a`). `b` behaves like a 0-10 brightness level and `a` like
+the timeout, but this is not confirmed.
+
+## 8. Interface 1 stream (observed)
 
 With Swarm II running, interface 1 carries a steady 20 frames per second:
 six OUT reports per frame, `a1 01 68 01 <60 bytes>` then `a1 02 00 00 <60 bytes>`
@@ -206,20 +314,20 @@ software lighting effect (360 = 120 keys x RGB), not yet confirmed.
 Occasional commands on the same channel: `a3 00 01 00 00 0d 5e 00 01 00 5e`,
 `a3 00 01 01 02 02`, `a3 00 01 01 02 04 00 00 02 00 00 60`.
 
-## 8. Input events on the control interface (decoded)
+## 9. Input events on the control interface (decoded)
 
 | Report | Content |
 |---|---|
 | `0x01` | consumer, 18 bits: play/pause, stop, previous, next, mute, vol-, vol+, media select, mail, calculator, my computer, search, home, back, forward, stop, refresh, bookmarks |
 | `0x02` | system: power down, sleep, wake |
-| `0x03` | vendor: `03 00 <group> <code> <value...>`. Group `02`: control press (`01`) / release (`00`), code = control id (`1c` for a remapped cell 3, `80`-`83` for other controls). Group `fa`: touch drag, code = position `00`-`20`. Group `fc`: finger down (`01`) / up (`00`). Group `31`: acknowledgement after config writes. Group `08`: seen once from the device |
+| `0x03` | vendor: `03 00 <group> <code> <value...>`. Group `02`: press (`01`) / release (`00`); codes 0-84 are physical keys by matrix index (section 7), higher codes other controls (`1c` for a remapped cell 3, `80`-`83`). Group `fa`: touch drag, code = position `00`-`20`. Group `fc`: finger down (`01`) / up (`00`). Group `31`: acknowledgement after config writes. Group `08`: seen once from the device |
 | `0x04` | N-key rollover: modifier byte + bitmap of usages from 0x00 (F13-F24 included) |
 | `0x33` | remapped-cell tile event: `33 01 <cell> <cell> 00 00 01 <1 press / 0 release> 00 00 00 00`. Seen for cell 5 remapped to F13 by this driver |
 
 The volume dial sends consumer volume up/down. Built-in tiles send ordinary key
 reports, so they work on Linux with no driver at all.
 
-## 9. How this was captured
+## 10. How this was captured
 
 * Windows VM with the keyboard passed through (`virsh attach-device`, USB `hostdev`).
 * `sudo modprobe usbmon; sudo tshark -i usbmonN -w capture.pcapng` on the host.

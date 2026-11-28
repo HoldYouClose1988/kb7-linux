@@ -4,8 +4,10 @@ Report ids (firmware 1.41):
   0x01  consumer control: 18 one-bit media/app keys (dial, media keys, some tiles)
   0x02  system control: power down / sleep / wake
   0x03  vendor event, 7 bytes: [00][group][code][value...]. Groups seen:
-          0x02  tile / control press: code = control id, value[0] 1 press, 0 release
-                (remapped cell 3 sent code 0x1c; other controls sent 0x80-0x83)
+          0x02  key / control press: value[0] 1 press, 0 release. For codes
+                0-84 the code is the physical key's matrix index (see keys.py),
+                sent for every key press; higher codes are other controls
+                (0x80-0x83 seen, 0x1c on a remapped cell)
           0xfa  touchscreen drag: code = position (0x00-0x20), value = [?, 0x4e]
           0xfc  touchscreen contact: code 1 = finger down, 0 = finger up
           0x31  acknowledgement from the keyboard after some config writes
@@ -38,6 +40,7 @@ class Event:
     group: int | None = None             # vendor
     code: int | None = None              # vendor
     value: bytes | None = None           # vendor
+    key: str | None = None               # vendor group 2: factory label of the physical key
     cell: int | None = None              # tile: touchscreen cell
     is_down: bool | None = None          # tile: True on press, False on release
 
@@ -59,7 +62,12 @@ def decode(report: bytes) -> Event:
     if rid == 0x03 and len(report) >= 4:
         group = report[2]
         kind = {0xFA: "touch_move", 0xFC: "touch"}.get(group, "vendor")
-        return Event(rid, kind, report, group=group, code=report[3], value=report[4:])
+        key = None
+        if group == 0x02 and report[3] < 85:
+            from .keys import FACTORY_LAYOUT, USAGE_NAMES
+            u = FACTORY_LAYOUT[report[3]]
+            key = USAGE_NAMES.get(u, f"0x{u:02x}")
+        return Event(rid, kind, report, group=group, code=report[3], value=report[4:], key=key)
     if rid == 0x04 and len(report) >= 3:
         mods = [m for i, m in enumerate(MODIFIERS) if report[1] >> i & 1]
         usages = [(i - 2) * 8 + bit for i in range(2, len(report))

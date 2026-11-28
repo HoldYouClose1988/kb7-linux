@@ -21,7 +21,13 @@ AI assistant at [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTO
 | Profile names | read |
 | Dial, media keys, tile presses, touch, vendor events | decoded |
 | Live data on the screen (volume mixer entry) | experimental |
-| Lighting, actuation, rapid trigger, macros | blocks readable, not decoded yet |
+| Remap physical keys (Primary layer) | working, matches Swarm II's writes |
+| Per-key and overall actuation, rapid trigger, dynamic input | working, matches Swarm II's writes |
+| Dial actions, profile names, volume mixer data | working, matches Swarm II's writes |
+| Display brightness / timeout | raw access, meaning partly decoded |
+| Lighting | readable, colour format not decoded yet |
+| Custom background image | protocol documented, not implemented |
+| Macros | played by Swarm II on the PC, not stored on the keyboard |
 
 The library has only been tested on firmware 1.41. Check yours with
 `lsusb -v -d 10f5:5038 | grep bcdDevice`.
@@ -42,7 +48,8 @@ sudo udevadm control --reload && sudo udevadm trigger
 kb7ctl backup kb7-backup.json   # do this first
 kb7ctl info                     # profile names
 kb7ctl screen 0                 # touchscreen cells + remap table, profile 0
-kb7ctl remap 0 3 0x68           # experimental: cell 3 sends F13
+kb7ctl remap 0 3 0x68           # touchscreen cell 3 sends F13
+kb7ctl remap-key 0 CapsLock Esc # physical Caps Lock sends Esc
 kb7ctl listen                   # dial, tiles, media keys as they happen
 kb7ctl restore kb7-backup.json  # undo anything
 ```

@@ -6,11 +6,13 @@ from typing import Iterator
 
 from . import events as _events
 from .errors import NotReady, ProtocolError
-from .live import encode_mixer_entry
 from .profiles import decode_profile_names
 from .protocol import (BLOCK_BY_NAME, BLOCKS, GLOBAL_SELECT, GLOBALS, PROFILES,
                        SELECT_ID, Block, check, locate_report)
+from .keys import DynamicInput, HallModes, KeyActuation, PrimaryLayer
 from .screen import ScreenKeys, ScreenLayout, encode_cell_mode
+from .settings import (Misc, Wheel, decode_overall_actuation, encode_mixer,
+                       encode_overall_actuation, encode_profile_name)
 from .transport import open_control
 
 
@@ -155,8 +157,62 @@ class KB7:
         time.sleep(self.WRITE_SETTLE)
 
     def push_mixer_entry(self, name: str, volume: int, index: int = 1) -> None:
-        """Experimental: send a volume-mixer entry to the screen (report 0x28)."""
-        self.t.set_feature(encode_mixer_entry(name, volume, index))
+        """Single-entry form of push_mixer()."""
+        self.push_mixer([(name, volume)])
+
+    # ---- keys and actuation -------------------------------------------------
+
+    _LAYER_CODES = {"game_mode": (0xA5, 0xAB, 0xB4), "easy_shift": (0xA6, 0xAC, 0xB5)}
+
+    def primary_layer(self, profile: int) -> PrimaryLayer:
+        """What each physical key sends (report 0x20). Edit, then write(layer.encode())."""
+        return PrimaryLayer.decode(self.read_block(profile, "primary_layer"))
+
+    def key_actuation(self, profile: int, layer: str = "game_mode") -> KeyActuation:
+        """Per-key actuation points (0x26 game_mode / 0x27 easy_shift)."""
+        return KeyActuation.decode(self.read_block(profile, self._LAYER_CODES[layer][0]))
+
+    def hall_modes(self, profile: int, layer: str = "game_mode") -> HallModes:
+        """Per-key mode: normal / rapid trigger / dynamic input (0x2b / 0x2c)."""
+        return HallModes.decode(self.read_block(profile, self._LAYER_CODES[layer][1]))
+
+    def dynamic_input(self, profile: int, layer: str = "game_mode") -> DynamicInput:
+        """Per-key dynamic-input pairing (0x31)."""
+        return DynamicInput.decode(self.read_block(profile, self._LAYER_CODES[layer][2]))
+
+    def wheel(self, profile: int) -> Wheel:
+        """Dial and dial-button actions (0x17)."""
+        return Wheel.decode(self.read_block(profile, "wheel_button"))
+
+    # ---- global settings ----------------------------------------------------
+
+    def _write_global(self, report: bytes, verify: bool = True) -> None:
+        self.t.set_feature(report)
+        time.sleep(self.WRITE_SETTLE)
+        if verify and self.read_global(report[0]) != bytes(report):
+            raise ProtocolError(f"read-back mismatch for report 0x{report[0]:02x}")
+
+    def overall_actuation(self) -> list[int]:
+        """Overall actuation value of each profile (raw units, factory 0x0c)."""
+        return decode_overall_actuation(self.read_global(0x24))
+
+    def set_overall_actuation(self, profile: int, value: int) -> None:
+        self._write_global(encode_overall_actuation(self.read_global(0x24), profile, value))
+
+    def set_profile_name(self, profile: int, name: str) -> None:
+        self._write_global(encode_profile_name(self.read_global(0x16), profile, name))
+
+    def misc(self) -> Misc:
+        return Misc.decode(self.read_global(0x0D))
+
+    def write_misc(self, report: bytes) -> None:
+        """Write report 0x0d (no checksum; see settings.Misc)."""
+        Misc.decode(report)
+        self._write_global(report)
+
+    def push_mixer(self, apps: list[tuple[str, int]]) -> None:
+        """Show (app name, volume) entries in the screen's volume mixer (live data)."""
+        self.t.set_feature(encode_mixer(apps))
 
     # ---- events -------------------------------------------------------------
 

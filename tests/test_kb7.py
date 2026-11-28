@@ -18,7 +18,7 @@ PER_PROFILE = {"20", "21", "22", "23", "25", "26", "27", "29", "2b", "2c", "2d",
 class Framing(unittest.TestCase):
     def test_every_captured_report_has_valid_checksum(self):
         for key, data in FIX.items():
-            if key in ("09", "0d", "06"):
+            if key.split("_")[0] in ("09", "0d", "06"):
                 continue   # these short status reports carry no checksum
             with self.subTest(report=key):
                 protocol.check(data)
@@ -77,10 +77,66 @@ class Other(unittest.TestCase):
         ev = events.decode(bytes.fromhex("03 00 02 80 01 00 00 00"))
         self.assertEqual((ev.kind, ev.group, ev.code, ev.value[0]), ("vendor", 2, 0x80, 1))
         self.assertEqual(events.decode(bytes.fromhex("03 00 fc 01 00 00 00 00")).kind, "touch")
+        self.assertEqual(events.decode(bytes.fromhex("03 00 02 02 01 00 00 00")).key, "CapsLock")
         ev = events.decode(bytes.fromhex("33 01 05 05 00 00 01 01 00 00 00 00"))
         self.assertEqual((ev.kind, ev.cell, ev.is_down), ("tile", 5, True))
         ev = events.decode(bytes.fromhex("04 01 00 00 00 10" + "00" * 15))
         self.assertEqual((ev.modifiers, ev.usages), (["lctrl"], [0x1C]))
+
+
+class SwarmWritesReproduced(unittest.TestCase):
+    """Each encoder must produce exactly what Swarm II sent for the same change."""
+
+    def test_primary_remaps(self):
+        from kb7.keys import PrimaryLayer
+        lay = PrimaryLayer.decode(FIX["20"])
+        lay.remap("K", "L")
+        self.assertEqual(lay.encode(), FIX["20k"])
+        lay.remap("F8", "F7")
+        self.assertEqual(lay.encode(), FIX["20f8"])
+
+    def test_key_actuation(self):
+        from kb7.keys import KeyActuation
+        act = KeyActuation.decode(FIX["26"])
+        act.set("W", 0x0D)
+        self.assertEqual(act.encode(), FIX["26w"])
+
+    def test_hall_modes(self):
+        from kb7.keys import HallModes
+        hm = HallModes.decode(FIX["2b"])
+        hm.set("W", "rapid_trigger")
+        self.assertEqual(hm.encode(), FIX["2b_rt"])
+        hm.set("E", "dynamic_input")
+        self.assertEqual(hm.encode(), FIX["2b_di"])
+
+    def test_dynamic_input(self):
+        from kb7.keys import DynamicInput
+        di = DynamicInput.decode(FIX["31"])
+        di.pair("E", "R")
+        self.assertEqual(di.encode(), FIX["31di"])
+
+    def test_globals(self):
+        from kb7.settings import encode_overall_actuation, encode_profile_name
+        self.assertEqual(encode_overall_actuation(FIX["24"], 0, 0x10), FIX["24act"])
+        self.assertEqual(encode_profile_name(FIX["16"], 0, "lol"), FIX["16lol"])
+
+    def test_wheel(self):
+        from kb7.settings import Wheel, WheelAction
+        w = Wheel.decode(FIX["17"])
+        w.actions[1], w.actions[2] = WheelAction(0x0F, 0x08), WheelAction(0x0E, 0x08)
+        self.assertEqual(w.encode(), FIX["17b"])
+
+    def test_mixer_two_apps(self):
+        from kb7.settings import encode_mixer
+        self.assertEqual(encode_mixer([("SystemVolume", 100), ("Mozilla Firefox", 100)]), FIX["28two"])
+
+    def test_macro_cell_mode(self):
+        from kb7.screen import MODE_MACRO
+        self.assertEqual(encode_cell_mode(2, MODE_MACRO, 2), FIX["35macro"])
+        keys = ScreenKeys.decode(FIX["29macro"])
+        e = keys.entries[2]
+        self.assertEqual((e.kind, e.label, e.tag), (0x07, "T AWP weap", 1))
+        self.assertEqual(keys.encode(), FIX["29macro"])
 
 
 class DeviceWithFake(unittest.TestCase):

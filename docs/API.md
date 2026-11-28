@@ -33,7 +33,12 @@ KB7(transport)               # or pass a transport (HidrawTransport(path) / Fake
 | `kb.screen_keys(profile)` | `ScreenKeys` | per-cell remap key table |
 | `kb.remap_cell(profile, cell, usage, label='')` | `None` | experimental: cell sends any key |
 | `kb.events(timeout=None)` | iterator of `Event` | blocks; stops after `timeout` s of silence |
-| `kb.push_mixer_entry(name, volume)` | `None` | experimental live screen data |
+| `kb.primary_layer(p)` / `kb.key_actuation(p, layer)` / `kb.hall_modes(p, layer)` / `kb.dynamic_input(p, layer)` | decoders | see "Keys and actuation" |
+| `kb.wheel(p)` | `Wheel` | dial actions |
+| `kb.overall_actuation()` / `kb.set_overall_actuation(p, v)` | | per-profile overall actuation |
+| `kb.set_profile_name(p, name)` | `None` | |
+| `kb.misc()` / `kb.write_misc(report)` | | display settings (partly decoded) |
+| `kb.push_mixer([(name, volume), ...])` | `None` | live volume-mixer data on the screen |
 
 Profiles are numbered 0-4. Profile names come from `profile_names()`.
 
@@ -79,6 +84,52 @@ Print `0x46`, Insert `0x49`. Modifiers work as cell keys too: Left Ctrl `0xe0`,
 Left Shift `0xe1`, Left Alt `0xe2`, Left Meta `0xe3`, Right Ctrl `0xe4`,
 Right Shift `0xe5`, Right Alt `0xe6`, Right Meta `0xe7`.
 
+## Keys and actuation
+
+Physical keys are named by their **factory label** ("W", "CapsLock", "F8", "Esc")
+or matrix index 0-84. Keys to send are names ("F13", "rctrl", "L") or HID usages.
+
+```python
+lay = kb.primary_layer(0)              # what each physical key sends (report 0x20)
+lay.remap("CapsLock", "Esc")
+kb.write(lay.encode())
+
+act = kb.key_actuation(0, "game_mode") # per-key actuation (0x26; "easy_shift" = 0x27)
+act.set("W", 0x0d)                     # same raw units as the overall value
+act.reset("W")                         # back to the profile's overall value
+kb.write(act.encode())
+
+kb.overall_actuation()                 # [p0, p1, p2, p3, p4], factory 0x0c each
+kb.set_overall_actuation(0, 0x10)
+
+hm = kb.hall_modes(0, "game_mode")     # per-key mode (0x2b / 0x2c)
+hm.set("W", "rapid_trigger")           # "normal" | "rapid_trigger" | "dynamic_input"
+kb.write(hm.encode())
+
+di = kb.dynamic_input(0, "game_mode")  # dynamic-input pairs (0x31)
+di.pair("E", "R")                      # also set E's hall mode to "dynamic_input"
+kb.write(di.encode())
+```
+
+All of the above reproduce Swarm II's own writes byte for byte (see tests).
+`kb7.keys.FACTORY_LAYOUT` maps matrix index to factory usage, `kb7.keys.usage()`
+and `kb7.keys.matrix_index()` convert names.
+
+## Dial, display, profiles, live data
+
+```python
+w = kb.wheel(0)                        # dial actions (0x17)
+from kb7 import WheelAction
+w.actions[1], w.actions[2] = WheelAction(0x0f, 0x08), WheelAction(0x0e, 0x08)  # tracks
+kb.write(w.encode())
+
+kb.set_profile_name(0, "Gaming")       # max 19 ASCII chars
+m = kb.misc()                          # 0x0d; m.display_a / m.display_b (timeout/brightness?)
+kb.write_misc(m.with_bytes(b3=0x0a))   # raw edit, no checksum on this report
+
+kb.push_mixer([("SystemVolume", 80), ("Firefox", 100)])   # live volume-mixer entries
+```
+
 ## Events
 
 ```python
@@ -88,6 +139,8 @@ for ev in kb.events():
     elif ev.kind == "vendor":   print(ev.group, ev.code, ev.value)  # tiles with no HID meaning
 ```
 
+Every physical key press also arrives as `kind == "vendor"` with `group == 2` and
+`key` set to its factory label (e.g. "CapsLock"), whatever it is remapped to.
 A tap on a remapped cell arrives as `kind == "tile"` with `cell` and `is_down`
 (the remapped key itself goes to the OS as a normal keypress).
 Touchscreen contact arrives as `kind == "touch"` (`code` 1 down, 0 up) and drags as

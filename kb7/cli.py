@@ -31,6 +31,11 @@ def main(argv=None) -> int:
     m.add_argument("usage", help="HID keyboard usage, e.g. 0x48 (Pause) or 0x68 (F13)")
     m.add_argument("label", nargs="?", default="")
     m.add_argument("--yes", action="store_true")
+    k = sub.add_parser("remap-key", help="make a physical key send another key (Primary layer)")
+    k.add_argument("profile", type=int)
+    k.add_argument("key", help="physical key by factory label, e.g. CapsLock, K, F8")
+    k.add_argument("to", help="key to send, e.g. Esc, L, F13, 0x68")
+    k.add_argument("--yes", action="store_true")
     sub.add_parser("listen", help="print decoded input events until Ctrl+C")
     a = ap.parse_args(argv)
 
@@ -75,6 +80,14 @@ def main(argv=None) -> int:
                 return 1
             kb.remap_cell(a.profile, a.cell, usage, a.label)
             print("done")
+        elif a.cmd == "remap-key":
+            from .keys import usage as _u
+            if not a.yes and input(f"Remap {a.key} -> {a.to} on profile {a.profile}? [y/N] ").lower() != "y":
+                return 1
+            layer = kb.primary_layer(a.profile)
+            layer.remap(a.key, a.to)
+            kb.write(layer.encode())
+            print(f"done: {a.key} now sends 0x{_u(a.to):02x}")
         elif a.cmd == "listen":
             print("listening; Ctrl+C to stop")
             try:
@@ -82,7 +95,8 @@ def main(argv=None) -> int:
                     detail = ev.pressed if ev.kind in ("consumer", "system") else (
                         f"cell {ev.cell} {'down' if ev.is_down else 'up'}" if ev.kind == "tile" else
                         f"mods={ev.modifiers} usages={[hex(u) for u in ev.usages]}" if ev.kind == "keys" else
-                        f"group=0x{ev.group:02x} code=0x{ev.code:02x} value={ev.value.hex(' ')}" if ev.group is not None else
+                        (f"key {ev.key} {'down' if ev.value[0] else 'up'}" if ev.key else
+                         f"group=0x{ev.group:02x} code=0x{ev.code:02x} value={ev.value.hex(' ')}") if ev.group is not None else
                         ev.raw.hex(" "))
                     print(f"{ev.kind:8} {detail}", flush=True)
             except KeyboardInterrupt:
