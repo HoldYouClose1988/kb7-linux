@@ -148,6 +148,8 @@ class FakeTransport:
         loc = locate_report(data)
         if loc is not None:
             self.blocks[loc] = data
+        else:
+            self.globals[data[0]] = data
 
     def read(self, timeout: float | None = None) -> bytes | None:
         return self.inputs.pop(0) if self.inputs else None
