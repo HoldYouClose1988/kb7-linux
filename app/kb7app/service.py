@@ -3,7 +3,7 @@
 - feeds live widget values (CPU, RAM, temperatures, GPU, or a shell command)
 - runs commands when command tiles are tapped or the dial is turned (PC mode)
 - streams live lighting effects
-- waits for the keyboard when it is unplugged or passed to a VM, and picks it up again
+- waits for the keyboard when it is unplugged or unavailable, and picks it up again
 
 Settings come from ~/.config/kb7/config.json (written by kb7-app) and are
 re-read whenever the file changes.

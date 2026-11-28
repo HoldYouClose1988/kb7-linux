@@ -44,8 +44,8 @@ Tested on Linux Mint 22 (Cinnamon, PipeWire) with keyboard firmware 1.41.
 - shows this PC's audio in the keyboard's volume mixer (master plus every playing
   app, kept in sync both ways: the keyboard's sliders set the PC volumes)
 - streams live lighting (it switches the keyboard to PC mode first, as Swarm II does)
-- waits while the keyboard is unplugged or passed through to a VM and picks it up
-  again when it comes back
+- waits while the keyboard is unplugged or unavailable and picks it up again when
+  it comes back
 
 The **This PC → Mic mute** tile toggles the default microphone with `pactl` and turns
 green while muted.
@@ -61,7 +61,7 @@ green while muted.
 - The keyboard can miss a key press while it redraws a tile, so the service only
   sends a widget when its value changes (CPU and GPU ignore wobble under 3 %) and
   refreshes all of them once a minute. Fewer live widgets means fewer redraws.
-- Only one program should stream lighting at a time (the service, Swarm II in a VM,
+- Only one program should stream lighting at a time (the service, Swarm II,
   or `kb7ctl light`).
 - App tiles (Discord, OBS, Streamlabs…) only report the release of a tap; key and
   command tiles report press and release.

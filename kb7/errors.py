@@ -6,7 +6,7 @@ class KB7Error(Exception):
 
 
 class DeviceNotFound(KB7Error):
-    """No KB7 config interface is visible (unplugged, passed to a VM, or no permission)."""
+    """No KB7 config interface is visible (unplugged, in use elsewhere, or no permission)."""
 
 
 class ChecksumError(KB7Error):

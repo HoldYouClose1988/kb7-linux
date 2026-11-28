@@ -48,7 +48,7 @@ def open_kb() -> KB7:
 
 def friendly_error(e: BaseException) -> str:
     if isinstance(e, DeviceNotFound):
-        return "Keyboard not found. Is it plugged in, or passed through to the VM?"
+        return "Keyboard not found. Is it plugged in and not in use by another computer?"
     if isinstance(e, PermissionError):
         return "No permission to open the keyboard. Re-run install.sh (udev rule), then unplug and replug it."
     if isinstance(e, (KB7Error, OSError, ValueError, KeyError)):

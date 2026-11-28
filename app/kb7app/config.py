@@ -20,7 +20,7 @@ DEFAULTS = {
     # cell -> {"source": "cpu" | "ram" | "cpu_temp" | "gpu_temp" | "gpu" | "command",
     #          "command": "...", "kind": 11, "red_above": null}
     "widgets": {},
-    # cell -> {"label": "VM", "command": "...", "on": "press" | "release"}
+    # cell -> {"label": "LOCK", "command": "...", "on": "press" | "release"}
     "tile_actions": {},
     # dial turned while set to "PC commands" in the window
     "dial": {"left": "", "right": ""},

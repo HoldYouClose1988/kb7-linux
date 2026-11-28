@@ -177,8 +177,8 @@ def open_control(path: str | None = None) -> HidrawTransport:
         node = find_nodes().get("control")
         if node is None:
             raise DeviceNotFound(
-                "KB7 control interface not found. Is it plugged in, not passed "
-                "to a VM, and readable (see udev/70-kb7.rules)?"
+                "KB7 control interface not found. Is it plugged in, not in use "
+                "elsewhere, and readable (see udev/70-kb7.rules)?"
             )
         path = node.path
     return HidrawTransport(path)

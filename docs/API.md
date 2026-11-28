@@ -13,8 +13,8 @@ ways, live lighting with PC mode and frame recovery, reconnects) and
 
 * Keyboard: Turtle Beach Command Series KB7, USB `10f5:5038`, firmware 1.41.
 * Access to its hidraw nodes: install `udev/70-kb7.rules` or run as root.
-* The keyboard must be attached to the Linux host. If it is passed through to a
-  VM, `KB7()` raises `DeviceNotFound`.
+* The keyboard must be attached to this Linux system; if it is not visible,
+  `KB7()` raises `DeviceNotFound`.
 
 ## Core object
 
@@ -76,7 +76,7 @@ are icon widgets.
 ### Remapping a cell to any key (experimental)
 
 ```python
-kb.remap_cell(profile=0, cell=5, usage=0x68, label="VM")   # cell 5 sends F13, shows "VM"
+kb.remap_cell(profile=0, cell=5, usage=0x68, label="F13")  # cell 5 sends F13, shows "F13"
 ```
 
 This writes the cell's entry in report 0x29 and switches the cell to remap mode

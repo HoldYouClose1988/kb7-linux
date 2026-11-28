@@ -407,7 +407,7 @@ class CellDialog(Gtk.Dialog):
         # command
         g = Gtk.Grid(column_spacing=8, row_spacing=8)
         self.cmd_label = Gtk.Entry(max_length=10, text=(key.label if key is not None and self.cur_action else ""),
-                                   placeholder_text="e.g. VM")
+                                   placeholder_text="e.g. LOCK")
         self.cmd = Gtk.Entry(hexpand=True, text=(self.cur_action or {}).get("command", ""),
                              placeholder_text="e.g. notify-send hello")
         g.attach(label("Label:"), 0, 0, 1, 1)

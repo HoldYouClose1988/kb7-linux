@@ -45,7 +45,7 @@ class ServicePage(Gtk.Box):
         box = page_box()
         box.pack_start(heading("Background service (kb7d)"), False, False, 0)
         box.pack_start(note("Feeds live widgets, runs tile and dial commands, and streams live lighting. "
-                            "It waits quietly while the keyboard is passed to the VM and picks it up again "
+                            "It waits quietly while the keyboard is unplugged or unavailable and picks it up again "
                             "when it comes back."), False, False, 0)
         self.state = label("")
         self.state.set_selectable(True)

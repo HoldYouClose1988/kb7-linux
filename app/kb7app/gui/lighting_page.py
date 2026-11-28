@@ -25,7 +25,7 @@ class LightingPage(Gtk.Box):
         # ---- onboard -------------------------------------------------------
         box.pack_start(heading("Onboard effect (stored on the keyboard)"), False, False, 0)
         box.pack_start(note("Runs whenever no program is streaming colours, for example on the login screen "
-                            "or in the VM without Swarm II. Once something has streamed colours (live mode "
+                            "or on another computer without Swarm II. Once something has streamed colours (live mode "
                             "below, or Swarm II), the onboard effect comes back after a power cycle."),
                        False, False, 0)
         g = Gtk.Grid(column_spacing=12, row_spacing=8)
