@@ -134,7 +134,7 @@ kb.push_mixer([("SystemVolume", 80), ("Firefox", 100)])   # live volume-mixer en
 
 ```python
 kb.solid_color((0, 0, 255))                    # all LEDs blue (one frame)
-kb.solid_color((255, 0, 0), seconds=5)         # keep streaming for 5 s
+kb.solid_color((255, 0, 0), seconds=5)         # stream for 5 s (for animations)
 
 from kb7.lighting import Frame, LED_POSITIONS
 f = Frame()                                     # 8 x 16 grid, rows top to bottom
@@ -142,6 +142,7 @@ f.set(0, 0, (255, 255, 255))                    # row 0, column 0
 kb.show_lighting(f)                             # or an iterable of frames, at fps=20
 ```
 
+One frame is enough: the LEDs keep it until the next frame or a mode change.
 This is the same live stream Swarm II uses for custom colours. `LED_POSITIONS`
 lists the grid cells that have an LED (row 6 is the light bar).
 `kb7ctl light 0 0 255` does it from the shell.

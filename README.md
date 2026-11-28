@@ -25,7 +25,7 @@ AI assistant at [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTO
 | Per-key and overall actuation, rapid trigger, dynamic input | working, matches Swarm II's writes |
 | Dial actions, profile names, volume mixer data | working, matches Swarm II's writes |
 | Display brightness / timeout | raw access, meaning partly decoded |
-| Live per-LED RGB lighting | working, matches Swarm II's frames |
+| Per-LED RGB lighting | working, tested (one frame sticks) |
 | Onboard lighting modes (0x11) | partly decoded |
 | Custom background image | working, tested (pick it on the keyboard afterwards) |
 | Macros | played by Swarm II on the PC, not stored on the keyboard |
