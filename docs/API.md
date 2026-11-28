@@ -18,6 +18,7 @@ from kb7 import KB7
 
 with KB7() as kb:            # auto-detects the control hidraw node
     ...
+kb = KB7.open()              # same thing, without a with-block
 KB7(transport)               # or pass a transport (HidrawTransport(path) / FakeTransport)
 ```
 

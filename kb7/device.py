@@ -38,6 +38,14 @@ class KB7:
     READY_TIMEOUT = 3.0
     WRITE_SETTLE = 0.2       # Swarm II leaves ~200 ms between writes
 
+    @classmethod
+    def open(cls, path: str | None = None) -> "KB7":
+        """Same as KB7(): open the keyboard's control interface (auto-detected)."""
+        if path is None:
+            return cls()
+        from .transport import HidrawTransport
+        return cls(HidrawTransport(path))
+
     def __init__(self, transport=None):
         self.t = transport if transport is not None else open_control()
 
