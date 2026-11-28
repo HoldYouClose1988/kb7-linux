@@ -214,6 +214,41 @@ class KB7:
         """Show (app name, volume) entries in the screen's volume mixer (live data)."""
         self.t.set_feature(encode_mixer(apps))
 
+    # ---- live lighting ---------------------------------------------------------
+
+    def _stream(self):
+        from .transport import HidrawTransport, find_nodes
+        node = find_nodes().get("stream")
+        if node is None:
+            raise DeviceNotFound("KB7 stream interface not found")
+        return HidrawTransport(node.path)
+
+    def show_lighting(self, frames, fps: float = 20.0, stream_transport=None) -> None:
+        """Stream lighting frames (kb7.lighting.Frame or 360-byte data) to the LEDs.
+
+        `frames` is one frame or an iterable of frames; they are sent at `fps`.
+        Swarm II streams continuously while it controls the lighting.
+        """
+        from .lighting import Frame, send_frame
+        t = stream_transport or self._stream()
+        try:
+            if isinstance(frames, (Frame, bytes, bytearray)):
+                frames = [frames]
+            for f in frames:
+                start = time.monotonic()
+                send_frame(t, f)
+                time.sleep(max(0.0, 1.0 / fps - (time.monotonic() - start)))
+        finally:
+            if stream_transport is None:
+                t.close()
+
+    def solid_color(self, rgb: tuple[int, int, int], seconds: float = 0.0, fps: float = 20.0) -> None:
+        """All LEDs one colour; with seconds > 0 keep streaming it that long."""
+        from .lighting import Frame
+        f = Frame.solid(rgb)
+        n = max(1, int(seconds * fps))
+        self.show_lighting((f for _ in range(n)), fps)
+
     # ---- touchscreen background ---------------------------------------------
 
     def upload_background(self, picture, progress=None, stream_transport=None) -> bool:

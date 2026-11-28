@@ -25,7 +25,8 @@ AI assistant at [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTO
 | Per-key and overall actuation, rapid trigger, dynamic input | working, matches Swarm II's writes |
 | Dial actions, profile names, volume mixer data | working, matches Swarm II's writes |
 | Display brightness / timeout | raw access, meaning partly decoded |
-| Lighting | readable, colour format not decoded yet |
+| Live per-LED RGB lighting | working, matches Swarm II's frames |
+| Onboard lighting modes (0x11) | partly decoded |
 | Custom background image | working, tested (pick it on the keyboard afterwards) |
 | Macros | played by Swarm II on the PC, not stored on the keyboard |
 
@@ -52,6 +53,7 @@ kb7ctl screen 0                 # touchscreen cells + remap table, profile 0
 kb7ctl remap 0 3 0x68           # touchscreen cell 3 sends F13
 kb7ctl remap-key 0 CapsLock Esc # physical Caps Lock sends Esc
 kb7ctl background picture.jpg   # custom screen background (needs Pillow)
+kb7ctl light 0 0 255            # all LEDs blue
 kb7ctl listen                   # dial, tiles, media keys as they happen
 kb7ctl restore kb7-backup.json  # undo anything
 ```

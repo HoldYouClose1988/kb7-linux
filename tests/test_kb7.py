@@ -9,8 +9,8 @@ from kb7.screen import encode_cell_mode
 from kb7.live import encode_mixer_entry
 from kb7.profiles import decode_profile_names
 
-FIX = {k: bytes.fromhex(v) for k, v in
-       json.loads((pathlib.Path(__file__).parent / "fixtures.json").read_text()).items()}
+RAW = json.loads((pathlib.Path(__file__).parent / "fixtures.json").read_text())
+FIX = {k: bytes.fromhex(v) for k, v in RAW.items() if isinstance(v, str)}
 PER_PROFILE = {"20", "21", "22", "23", "25", "26", "27", "29", "2b", "2c", "2d",
                "11", "17", "30", "31", "32"}
 
@@ -137,6 +137,13 @@ class SwarmWritesReproduced(unittest.TestCase):
         e = keys.entries[2]
         self.assertEqual((e.kind, e.label, e.tag), (0x07, "T AWP weap", 1))
         self.assertEqual(keys.encode(), FIX["29macro"])
+
+
+class Lighting(unittest.TestCase):
+    def test_red_frame_matches_swarm(self):
+        from kb7.lighting import Frame, frame_packets
+        captured = [bytes.fromhex(h) for h in RAW["light_red_packets"]]
+        self.assertEqual(frame_packets(Frame.solid((255, 0, 0))), captured)
 
 
 class Images(unittest.TestCase):

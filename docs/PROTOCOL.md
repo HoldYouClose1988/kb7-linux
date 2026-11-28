@@ -313,16 +313,38 @@ brightness and timeout in Swarm II changed `a` (`00` -> `0f` -> `05`) and `b`
 (`08` -> `06` -> `02` -> `0a`). `b` behaves like a 0-10 brightness level and `a` like
 the timeout, but this is not confirmed.
 
-## 8. Interface 1 stream (observed)
+## 8. Live lighting stream, interface 1 (confirmed)
 
-With Swarm II running, interface 1 carries a steady 20 frames per second:
-six OUT reports per frame, `a1 01 68 01 <60 bytes>` then `a1 02 00 00 <60 bytes>`
-through `a1 06`, i.e. 360 bytes per frame (`0x0168`). Each is acknowledged with
-`32 0n 00 00`. The data is smooth 8-bit ramps that shift each frame. Probably a
-software lighting effect (360 = 120 keys x RGB), not yet confirmed.
+Custom RGB colours in Swarm II are not stored in the keyboard: Swarm II streams
+frames to the LEDs about 20 times a second over interface 1. A frame is 360 bytes in
+six 64-byte OUT reports:
 
-Occasional commands on the same channel: `a3 00 01 00 00 0d 5e 00 01 00 5e`,
-`a3 00 01 01 02 02`, `a3 00 01 01 02 04 00 00 02 00 00 60`.
+```
+a1 01 68 01 <60 bytes>     68 01 = 0x0168 = 360, the frame length
+a1 02 00 00 <60 bytes>
+...
+a1 06 00 00 <60 bytes>
+```
+
+Each report is acknowledged on the IN endpoint with `32 0n 00 00 ...`.
+
+The frame is rows of 48 bytes, `[16 x red][16 x green][16 x blue]`, plain 0-255 values,
+giving a 16-column LED grid. Painting everything one colour (blue, green, red at 255
+in Swarm II) lights these positions:
+
+```
+row 0  #############.##     row 4  ####.#####.#..##
+row 1  ################     row 5  ###########.....
+row 2  ################     row 6  ##########......   (light bar)
+row 3  ######.##.######     row 7  (half row, unused)
+```
+
+94 LEDs in all. Swarm II fades between colours over a few frames. Other
+messages on this channel: `a3 00 01 ...` commands (e.g. `a3 00 01 00 00 0d 5e 00 01
+00 5e`, sent periodically; `a3 00 01 00 03 0e 00 64 64` after a display change), and
+the background upload (6.5).
+
+The onboard lighting modes in report 0x11 (section 7.6) are a separate mechanism.
 
 ## 9. Input events on the control interface (decoded)
 

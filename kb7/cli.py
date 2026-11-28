@@ -38,6 +38,9 @@ def main(argv=None) -> int:
     k.add_argument("--yes", action="store_true")
     g = sub.add_parser("background", help="upload a custom screen background (needs Pillow)")
     g.add_argument("picture", help="any image file; scaled and centre-cropped to 480x800")
+    li = sub.add_parser("light", help="set all LEDs to one colour (live, like Swarm II)")
+    li.add_argument("r", type=int); li.add_argument("g", type=int); li.add_argument("b", type=int)
+    li.add_argument("--seconds", type=float, default=0, help="keep streaming this long")
     sub.add_parser("listen", help="print decoded input events until Ctrl+C")
     a = ap.parse_args(argv)
 
@@ -98,6 +101,9 @@ def main(argv=None) -> int:
             kb.upload_background(a.picture, progress=lambda i, n: print(
                 f"\r  {i * 100 // n:3d}%", end="", file=sys.stderr, flush=True))
             print("\nuploaded. Choose it in the keyboard's display settings.")
+        elif a.cmd == "light":
+            kb.solid_color((a.r, a.g, a.b), seconds=a.seconds)
+            print("sent")
         elif a.cmd == "listen":
             print("listening; Ctrl+C to stop")
             try:
