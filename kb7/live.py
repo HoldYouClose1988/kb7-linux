@@ -55,15 +55,36 @@ def encode_widget_values(values) -> bytes:
 
 # ---- volume mixer level (stream interface, "a3" global entry) ----------------------
 
-def encode_master_volume(volume: int) -> bytes:
+def encode_master_volume(volume: int, muted: bool = False) -> bytes:
     """64-byte message setting the master level shown in the keyboard's volume mixer.
 
     The volume inside report 0x28 is not used for this: the keyboard shows the
     level from this message (seen from Swarm II as 00 00 0d 5e 00 01 00 5e, i.e.
     94 %; tested from Linux with 30 and 75). Send it whenever the PC volume changes.
+    Byte 8 is 1 while not muted (Swarm II writes it from the mute state).
     """
     v = max(0, min(100, int(volume)))
     b = bytearray(WIDGET_PACKET)
     b[0], b[2] = 0xA3, 1
-    b[3:12] = bytes([0x00, 0x00, 0x0D, v, 0x00, 0x01, 0x00, v, 0x00])
+    b[3:12] = bytes([0x00, 0x00, 0x0D, v, 0x00, 0 if muted else 1, 0x00, v, 0x00])
+    return bytes(b)
+
+
+APP_LEVELS_MAX = (WIDGET_PACKET - 6) // 3      # 19
+
+
+def encode_app_volumes(levels) -> bytes:
+    """64-byte message setting the app rows of the keyboard's volume mixer.
+
+    `levels` are the app volumes (0-100) in mixer-row order, i.e. the entries after
+    SystemVolume in the last 0x28 report. Layout (from Swarm II's code):
+        a3 00 01 00 <count> 0e, then per app 00 <level> <level>
+    Swarm II sent 00 03 0e 00 64 64 ... for three apps.
+    """
+    levels = [max(0, min(100, int(v))) for v in levels][:APP_LEVELS_MAX]
+    b = bytearray(WIDGET_PACKET)
+    b[0], b[2] = 0xA3, 1
+    b[4], b[5] = len(levels), 0x0E
+    for i, v in enumerate(levels):
+        b[6 + 3 * i:9 + 3 * i] = bytes([0x00, v, v])
     return bytes(b)

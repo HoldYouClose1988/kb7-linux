@@ -237,6 +237,9 @@ class MasterVolume(unittest.TestCase):
     def test_master_volume_matches_swarm(self):
         from kb7.live import encode_master_volume
         self.assertEqual(encode_master_volume(94)[:12].hex(), "a3000100000d5e0001005e00")
+        self.assertEqual(encode_master_volume(94, muted=True)[8], 0)
+        from kb7.live import encode_app_volumes
+        self.assertEqual(encode_app_volumes([100, 100, 100])[:15].hex(), "a30001000" + "30e006464006464006464")
 
 
 class Session(unittest.TestCase):

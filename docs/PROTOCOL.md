@@ -221,8 +221,9 @@ report, so 1, 2, ...) on the control interface, continuously while dragging. The
 The keyboard does not take the level shown on the master slider from 0x28: it
 takes it from an `a3` message on interface 1 with one global entry,
 `a3 00 01 | 00 00 0d <vol> 00 01 00 <vol> 00` (Swarm II sends it with its current
-volume, e.g. `5e` = 94; tested from Linux). Swarm II also sent
-`00 03 0e 00 64 64 00 00 00` once, probably the app-level counterpart (not decoded).
+volume, e.g. `5e` = 94; tested from Linux); byte 8 is 1 while not muted.
+App rows (from Swarm II's code; it sent `00 03 0e 00 64 64 ...` for three apps):
+`a3 00 01 00 <count> 0e`, then per app `00 <level> <level>` in 0x28 row order.
 
 ### 6.5 Live widgets (confirmed, tested from Linux)
 

@@ -285,12 +285,16 @@ class KB7:
         """Show (app name, volume) entries in the screen's volume mixer (live data)."""
         self.t.set_feature(encode_mixer(apps))
 
-    def push_master_volume(self, volume: int, stream_transport=None) -> None:
-        """Show the PC's master volume (0-100) on the keyboard's mixer slider."""
-        from .live import encode_master_volume
+    def push_master_volume(self, volume: int, muted: bool = False, app_levels=None,
+                           stream_transport=None) -> None:
+        """Show the PC's volumes on the keyboard's mixer: master (0-100) and, if given,
+        the app rows in the order of the last push_mixer() list (without SystemVolume)."""
+        from .live import encode_app_volumes, encode_master_volume
         t = stream_transport or self._stream()
         try:
-            t.write(b"\x00" + encode_master_volume(volume))
+            t.write(b"\x00" + encode_master_volume(volume, muted))
+            if app_levels:
+                t.write(b"\x00" + encode_app_volumes(app_levels))
         finally:
             if stream_transport is None:
                 t.close()
