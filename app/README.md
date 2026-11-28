@@ -55,6 +55,9 @@ green while muted.
 - Live lighting and the onboard effect don't show at the same time: once anything
   has streamed colours, the onboard effect comes back only after the keyboard is
   unplugged and plugged in again. Set live lighting to Off to use the onboard one.
+- Solid and per-key live colours are sent only when they change (the keyboard keeps
+  the last frame); animated effects stream at 20 frames a second, adjustable on the
+  Service page if key presses get lost.
 - Only one program should stream lighting at a time (the service, Swarm II in a VM,
   or `kb7ctl light`).
 - App tiles (Discord, OBS, Streamlabs…) only report the release of a tap; key and

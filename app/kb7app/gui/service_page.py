@@ -68,6 +68,13 @@ class ServicePage(Gtk.Box):
         self.interval.connect("value-changed", self._interval)
         g.attach(label("Widget update every (s):"), 0, 0, 1, 1)
         g.attach(self.interval, 1, 0, 1, 1)
+        self.fps = Gtk.SpinButton.new_with_range(5, 30, 1)
+        self.fps.set_value(config.load().get("light_fps", 20))
+        self.fps.connect("value-changed", self._fps)
+        g.attach(label("Animated lighting frames per second:"), 0, 1, 1, 1)
+        g.attach(self.fps, 1, 1, 1, 1)
+        g.attach(note("Lower it if key presses get lost while an animated effect runs. "
+                      "Solid and per-key colours are only sent when they change."), 0, 2, 2, 1)
         box.pack_start(g, False, False, 0)
 
         box.pack_start(heading("Recent log"), False, False, 8)
@@ -96,6 +103,11 @@ class ServicePage(Gtk.Box):
             AUTOSTART.write_text(AUTOSTART_TEXT)
         else:
             AUTOSTART.unlink(missing_ok=True)
+
+    def _fps(self, *_):
+        cfg = config.load()
+        cfg["light_fps"] = int(self.fps.get_value())
+        config.save(cfg)
 
     def ctl(self, cmd: str):
         if cmd in ("start", "restart"):

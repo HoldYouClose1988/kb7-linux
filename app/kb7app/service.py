@@ -27,7 +27,9 @@ from .stats import Stats
 
 log = logging.getLogger("kb7d")
 STATUS_FILE = config.STATE_DIR / "status.json"
-FPS = 20
+FPS = 20                    # default frame rate for animated live effects
+STILL_MODES = {"static", "custom"}   # one frame sticks: resend only on change / now and then
+STILL_REFRESH = 3.0
 
 
 def run_command(cmd: str) -> None:
@@ -236,6 +238,7 @@ class Service:
         failures = 0
         next_widgets = 0.0
         t0 = time.monotonic()
+        last_frame, last_frame_at = None, 0.0
         try:
             while not self.stop.is_set() and self.connected:
                 self.reload_if_changed()
@@ -245,11 +248,12 @@ class Service:
                 light = self.cfg["lighting"]
                 with locks.hold("stream", wait=False) as ok:
                     if ok:
-                        if now >= next_widgets and self.cfg["widgets"]:
-                            vals = self.widget_values()
-                            for i in range(0, len(vals), WIDGET_MAX):
-                                t.write(b"\x00" + encode_widget_values(vals[i:i + WIDGET_MAX]))
-                                time.sleep(0.03)     # let the keyboard take it before the next frame
+                        if now >= next_widgets:
+                            if self.cfg["widgets"]:
+                                vals = self.widget_values()
+                                for i in range(0, len(vals), WIDGET_MAX):
+                                    t.write(b"\x00" + encode_widget_values(vals[i:i + WIDGET_MAX]))
+                                    time.sleep(0.03)     # let the keyboard take it before the next frame
                             next_widgets = now + float(self.cfg.get("interval", 1.0))
                             self.update_mixer()
                             self.update_master(t)
@@ -258,6 +262,13 @@ class Service:
                         f = None if paused else effects.frame(light.get("mode", "off"), now - t0,
                                           light.get("color", (0, 128, 255)), int(light.get("speed", 5)),
                                           light.get("keys"))
+                        mode = light.get("mode", "off")
+                        if f is not None and mode in STILL_MODES:
+                            data = f.to_bytes()
+                            if data == last_frame and now - last_frame_at < STILL_REFRESH:
+                                f = None             # unchanged still colours: nothing to send
+                            else:
+                                last_frame, last_frame_at = data, now
                         if f is not None:
                             if self.send_frame(t, f):
                                 failures = 0
@@ -266,10 +277,12 @@ class Service:
                                 if failures >= 20:
                                     failures = 0
                                     self.lighting_failed()
-                if light.get("mode", "off") == "off":
-                    time.sleep(max(0.05, min(0.5, next_widgets - time.monotonic())))
+                mode = light.get("mode", "off")
+                if mode == "off" or mode in STILL_MODES:
+                    time.sleep(max(0.05, min(0.25, next_widgets - time.monotonic())))
                 else:
-                    time.sleep(1 / FPS)
+                    fps = max(5, min(30, int(self.cfg.get("light_fps", FPS))))
+                    time.sleep(1 / fps)
         finally:
             t.close()
 

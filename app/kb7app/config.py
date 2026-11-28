@@ -16,6 +16,7 @@ STATE_DIR = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "kb7"
 
 DEFAULTS = {
     "interval": 1.0,          # seconds between widget updates
+    "light_fps": 20,          # frames per second for animated live lighting
     # cell -> {"source": "cpu" | "ram" | "cpu_temp" | "gpu_temp" | "gpu" | "command",
     #          "command": "...", "kind": 11, "red_above": null}
     "widgets": {},
