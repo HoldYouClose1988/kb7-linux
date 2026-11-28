@@ -22,7 +22,7 @@ AI assistant at [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTO
 | Dial, media keys, tile presses, touch, vendor events | decoded |
 | Live data on the screen (volume mixer entry) | experimental |
 | Remap physical keys (Primary layer) | working, tested |
-| Remap keys on the FN / Game Mode / Easy-Shift layers | implemented, untested on hardware |
+| Remap keys on the FN / Game Mode / Easy-Shift layers | working, tested (FN layer) |
 | Reactap key pairs | read-only, layout guessed |
 | Per-key and overall actuation, rapid trigger | working, tested |
 | Dynamic input pairing | matches Swarm II's writes, not yet tested from Linux |

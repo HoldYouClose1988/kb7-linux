@@ -122,7 +122,8 @@ kb.write(di.encode())
 ```
 
 All of the above reproduce Swarm II's own writes byte for byte (see tests), except
-the FN / Game Mode / Easy-Shift layers, which follow the factory data layout.
+the FN / Game Mode / Easy-Shift layers, which follow the factory data layout
+(FN layer remap tested from Linux).
 `kb7ctl remap-key 0 J K --layer fn` does a layer remap from the shell.
 `kb7.keys.FACTORY_LAYOUT` maps matrix index to factory usage, `kb7.keys.usage()`
 and `kb7.keys.matrix_index()` convert names.

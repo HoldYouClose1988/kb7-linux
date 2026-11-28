@@ -323,8 +323,8 @@ at `8 + 4 * index`: `[code][kind][00][00]`. Kinds from factory data and captures
 `0c` HID key usage, `00` disabled (Win key in Game Mode and Easy-Shift), `06` the FN
 key, `07` macro, `08` keyboard-internal function (FN layer: arrows, Win lock, lighting
 keys), `0a` Easy-Shift (Caps Lock in Game Mode). Factory FN layer: F4-F12 send
-navigation keys (`46`-`4e`). Editing kind `0c` entries is implemented; not yet
-tested on hardware.
+navigation keys (`46`-`4e`). Editing kind `0c` entries is tested from Linux (FN + J remapped
+to K on the FN layer).
 
 ### 7.1b Reactap, report 0x30 (layout guessed)
 
