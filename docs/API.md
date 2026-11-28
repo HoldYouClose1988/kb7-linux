@@ -28,6 +28,7 @@ KB7(transport)               # or pass a transport (HidrawTransport(path) / Fake
 | `kb.read_global(report_id)` | `bytes` | `0x16`, `0x09`, `0x06`, `0x0d`, `0x24` |
 | `kb.backup(progress=None)` | `dict[str, str]` | every block of all 5 profiles, hex strings. ~20 s. |
 | `kb.restore(backup, profiles=range(5), blocks=None, only_changed=True)` | `list[str]` | writes only blocks that differ |
+| `kb.factory_reset(profiles=range(5), include_globals=True)` | `list[str]` | factory settings from the snapshot in `kb7/data` |
 | `kb.profile_names()` | `list[str]` | 5 names |
 | `kb.screen_layout(profile)` | `ScreenLayout` | touchscreen page layout |
 | `kb.screen_keys(profile)` | `ScreenKeys` | per-cell remap key table |

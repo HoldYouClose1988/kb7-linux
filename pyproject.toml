@@ -20,3 +20,6 @@ kb7ctl = "kb7.cli:run"
 
 [tool.setuptools]
 packages = ["kb7"]
+
+[tool.setuptools.package-data]
+kb7 = ["data/*.json"]

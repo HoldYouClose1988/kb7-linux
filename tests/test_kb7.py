@@ -214,6 +214,13 @@ class DeviceWithFake(unittest.TestCase):
         self.kb.remap_cell(0, 3, 0x48, "Pause")
         self.assertEqual(self.fake.writes[-2:], [FIX["29remap"], FIX["35remap"]])
 
+    def test_factory_reset_restores_changed_block(self):
+        self.fake.globals[0x24] = FIX["24act"]
+        written = self.kb.factory_reset(profiles=[0])
+        self.assertIn("p0_b8", written)            # the swapped layout goes back
+        self.assertIn("global_24", written)
+        self.assertEqual(self.fake.globals.get(0x24, FIX["24"])[2], 0x0c)
+
     def test_restore_writes_only_changes(self):
         backup = {"p0_b8": FIX["25swap"].hex(), "p0_b9": FIX["29"].hex()}
         self.assertEqual(self.kb.restore(backup, profiles=[0]), ["p0_b8"])

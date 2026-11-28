@@ -57,6 +57,7 @@ kb7ctl background picture.jpg   # custom screen background (needs Pillow)
 kb7ctl light 0 0 255            # all LEDs blue
 kb7ctl listen                   # dial, tiles, media keys as they happen
 kb7ctl restore kb7-backup.json  # undo anything
+kb7ctl factory-reset            # back to factory settings (firmware 1.41)
 ```
 
 ```python

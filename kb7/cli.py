@@ -41,6 +41,9 @@ def main(argv=None) -> int:
     li = sub.add_parser("light", help="set all LEDs to one colour (live, like Swarm II)")
     li.add_argument("r", type=int); li.add_argument("g", type=int); li.add_argument("b", type=int)
     li.add_argument("--seconds", type=float, default=0, help="keep streaming this long")
+    fr = sub.add_parser("factory-reset", help="restore factory settings (firmware 1.41)")
+    fr.add_argument("--profile", type=int, action="append", help="limit to profile(s)")
+    fr.add_argument("--yes", action="store_true")
     sub.add_parser("listen", help="print decoded input events until Ctrl+C")
     a = ap.parse_args(argv)
 
@@ -104,6 +107,12 @@ def main(argv=None) -> int:
         elif a.cmd == "light":
             kb.solid_color((a.r, a.g, a.b), seconds=a.seconds)
             print("sent")
+        elif a.cmd == "factory-reset":
+            profiles = a.profile or range(5)
+            if not a.yes and input(f"Reset profiles {list(profiles)} to factory settings? [y/N] ").lower() != "y":
+                return 1
+            written = kb.factory_reset(profiles)
+            print("reset:", ", ".join(written) or "nothing (already factory)")
         elif a.cmd == "listen":
             print("listening; Ctrl+C to stop")
             try:

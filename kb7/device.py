@@ -5,10 +5,10 @@ import time
 from typing import Iterator
 
 from . import events as _events
-from .errors import DeviceNotFound, NotReady, ProtocolError
+from .errors import ChecksumError, DeviceNotFound, NotReady, ProtocolError
 from .profiles import decode_profile_names
 from .protocol import (BLOCK_BY_NAME, BLOCKS, GLOBAL_SELECT, GLOBALS, PROFILES,
-                       SELECT_ID, Block, check, locate_report)
+                       SELECT_ID, Block, check, locate_report, seal)
 from .keys import DynamicInput, HallModes, KeyActuation, PrimaryLayer
 from .screen import ScreenKeys, ScreenLayout, encode_cell_mode
 from .settings import (Misc, Wheel, decode_overall_actuation, encode_mixer,
@@ -124,10 +124,44 @@ class KB7:
             if p not in profiles or (blocks is not None and code not in blocks):
                 continue
             data = check(bytes.fromhex(hexdata))
-            if only_changed and self.read_block(p, code) == data:
-                continue
+            if only_changed:
+                try:
+                    if self.read_block(p, code) == data:
+                        continue
+                except (ProtocolError, ChecksumError):
+                    pass                  # unreadable or corrupt: rewrite it
+
             self.write(data)
             written.append(key)
+        return written
+
+    def factory_reset(self, profiles=PROFILES, include_globals: bool = True) -> list[str]:
+        """Write factory settings (firmware 1.41) back to the given profiles.
+
+        Uses the factory snapshot shipped with the driver. With include_globals the
+        overall actuation (0x24) and profile names (0x16) are reset too. The display
+        settings, custom background and streamed lighting are not touched.
+        """
+        import json
+        from importlib import resources
+        data = json.loads(resources.files("kb7").joinpath("data/factory_fw141.json").read_text())
+        blocks = data["blocks"]
+        written = self.restore(blocks, profiles=profiles)
+        if include_globals:
+            for rid in (0x24, 0x16):
+                factory = bytes.fromhex(blocks[f"global_{rid:02x}"])
+                current = bytearray(self.read_global(rid))
+                if rid == 0x24:
+                    for p in profiles:
+                        current[2 + p] = factory[2 + p]
+                else:
+                    for p in profiles:
+                        o = 2 + 20 * p
+                        current[o:o + 20] = factory[o:o + 20]
+                new = seal(current)
+                if new != self.read_global(rid):
+                    self._write_global(new)
+                    written.append(f"global_{rid:02x}")
         return written
 
     # ---- typed helpers ----------------------------------------------------
