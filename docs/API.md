@@ -158,11 +158,13 @@ lists the grid cells that have an LED (row 6 is the light bar).
 ```python
 kb.place_widget(3, "cpu")                 # cell 3 becomes a CPU widget
 kb.push_widget_values([(3, 42)])          # it shows 42
-kb.push_widget_values([(3, 7, 1)])        # value 7, status image 1
+kb.push_widget_values([(3, 7, 2)])        # value 7, shown red (state picks the colour)
 ```
 
 Widget names: `cpu`, `ram`, `gpu_temp`, `countdown`, `media` (see
-`kb7.screen.WIDGETS`). Values are any integer; send a new one whenever it changes.
+`kb7.screen.WIDGETS`). Values are any integer; send a new one whenever it changes. The optional `state`
+sets the widget's colour independently of the value (0 = white/normal, 2 = red on
+the CPU widget).
 `kb7ctl widget 3 cpu` and `kb7ctl widget-value 3 42` do the same from the shell.
 
 ## Custom background

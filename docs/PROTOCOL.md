@@ -235,6 +235,8 @@ a3 00 <count>  then per widget:  01 <cell> 0b <state> 00 <value, u32 LE>
 Up to 6 widgets per message. Captured: `a3 00 03 | 01 00 0b 00 00 02.. | 01 02 0b 00 00 23..
 | 01 01 0b 00 00 14..` = CPU 2 % (cell 0), GPU 35 °C (cell 2), RAM 20 % (cell 1). A
 10-second countdown on cell 3 sent values 10 to 0 with `state` rising 0 to 4.
+The colour is set by `state`, not by the value (tested from Linux on a CPU widget:
+value 10 with state 2 showed red, value 99 with state 0 showed white).
 Kind `02` instead of `0b` appeared for the volume widget, and messages starting
 `a3 00 01 00 ...` (e.g. `00 00 0d 5e 00 01 00 5e`, `00 03 0e 00 64 64`) are other
 updates not decoded yet.
