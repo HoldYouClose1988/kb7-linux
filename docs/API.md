@@ -75,7 +75,9 @@ Lower level: `keys = kb.screen_keys(0)`, `keys.entries[cell]` (`usage`, `kind`,
 `kb7.screen.encode_cell_mode(cell)`.
 
 HID usages worth knowing: F13-F24 `0x68`-`0x73`, Pause `0x48`, Scroll Lock `0x47`,
-Print `0x46`, Insert `0x49`.
+Print `0x46`, Insert `0x49`. Modifiers work as cell keys too: Left Ctrl `0xe0`,
+Left Shift `0xe1`, Left Alt `0xe2`, Left Meta `0xe3`, Right Ctrl `0xe4`,
+Right Shift `0xe5`, Right Alt `0xe6`, Right Meta `0xe7`.
 
 ## Events
 

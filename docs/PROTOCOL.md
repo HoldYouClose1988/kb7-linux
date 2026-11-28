@@ -160,7 +160,8 @@ after it the remap mode. The layout (0x25) was **not** changed.
 The screen then showed **BRK / REMAP**: the firmware draws the tile from the key
 code when it has its own name for that key. For keys it has no name for, the stored
 label is shown: F13 (`0x68`) with an empty label gave a **blank** tile, and with the
-label `VM` the tile read **VM** (confirmed).
+label `VM` the tile read **VM** (confirmed). Modifiers work too: a cell remapped
+to Right Ctrl (`0xe4`) with label `VM` showed **VM** and acted as a real Right Ctrl.
 The key itself is sent through the boot-keyboard interface like a normal keypress
 (confirmed with `evtest`: `KEY_F13`, scan code `0x70068`), and the control
 interface also reports a `0x33` tile event. Pressing it sent Pause through the boot keyboard
