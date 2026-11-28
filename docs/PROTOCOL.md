@@ -69,39 +69,60 @@ keyboard's flash latency, not USB bandwidth.
 
 ## 5. Block map (firmware 1.41)
 
-Per-profile blocks, in the order Swarm II reads them. Sizes include id and checksum.
+Block names come from Swarm II itself: its KB7 module logs "Try to read profile %1
+<name> setting..." before each select, and names its defaults the same way
+(`default_rapid_trigger_data`, `default_lcd_data`, ...). "Layout" says how much of
+each report's content is understood.
 
-| Code | Report | Size | Name in driver | Status |
-|---|---|---|---|---|
-| `a0` | `0x20` | 92 | key_order | observed: list of HID usages in matrix order |
-| `a2` | `0x22` | 348 | keymap_22 | observed: 4-byte entries `[usage][0c][00 00]` |
-| `a3` | `0x23` | 348 | keymap_23 | observed: same format |
-| `a1` | `0x21` | 348 | keymap_21 | observed: same format, some entries type `08` (likely Fn layer) |
-| `a5` | `0x26` | 176 | unknown_26 | observed: all `ff` on default profiles |
-| `a6` | `0x27` | 176 | unknown_27 | observed: all `ff` on default profiles |
-| `b3` | `0x30` | 180 | led_index | observed: sequential u16 values 0, 1, 2, ... |
-| `ab` | `0x2b` | 92 | unknown_2b | observed: zeros |
-| `ac` | `0x2c` | 92 | unknown_2c | observed: zeros |
-| `a8` | `0x2d` | 16 | unknown_2d | observed: `00 0a 14 1e 00 0a 14 1e` |
-| `b0` | `0x11` | 348 | unknown_11 | observed: ramps such as `10 1c 22 29 2f 3b ...` (lighting or analog curves?) |
-| `af` | `0x17` | 44 | unknown_17 | observed |
-| `b8` | `0x25` | 164 | screen_layout | **confirmed**, section 6.1 |
-| `b9` | `0x29` | 584 | screen_keys | **decoded**, section 6.2 |
-| `b4`/`b5` | `0x31` | 688 | unknown_31 (sub 0/1) | observed: 8-byte entries starting with a HID usage |
-| `b6`/`b7` | `0x32` | 176 | unknown_32 (sub 0/1) | observed: repeating `0c 05` pairs (actuation / rapid-trigger depths?) |
+Per-profile blocks, in the order Swarm II reads them:
+
+| Code | Report | Size | Swarm II name | Driver name | Layout |
+|---|---|---|---|---|---|
+| `a0` | `0x20` | 92 | Primary Layer | primary_layer | observed: HID usages in key-matrix order |
+| `a2` | `0x22` | 348 | Game Mode Layer | game_mode_layer | observed: 4-byte entries from offset 6, `[usage][kind][flag][type]`; type `7` marks a macro key |
+| `a3` | `0x23` | 348 | Easy-Shift Layer | easy_shift_layer | observed: same format |
+| `a1` | `0x21` | 348 | FN1 Layer | fn_layer | observed: same format, some kind `08` entries |
+| `a5` | `0x26` | 176 | Game Mode per-key Actuation Point | game_mode_actuation | observed: `ff` = use the overall value |
+| `a6` | `0x27` | 176 | Easy-Shift per-key Actuation Point | easy_shift_actuation | observed: same |
+| `b3` | `0x30` | 180 | Reactap (rapid trigger) | reactap | observed |
+| `ab` | `0x2b` | 92 | Game Mode Hall Effect | game_mode_hall_effect | observed: zeros by default |
+| `ac` | `0x2c` | 92 | Easy-Shift Hall Effect | easy_shift_hall_effect | observed: zeros by default |
+| `a8` | `0x2d` | 16 | Multiple Input Actuation Point | multi_input_actuation | observed: `00 0a 14 1e 00 0a 14 1e` |
+| `b0` | `0x11` | 348 | Backlight | backlight | observed |
+| `af` | `0x17` | 44 | Wheel Button | wheel_button | observed |
+| `b8` | `0x25` | 164 | LCD | screen_layout | **confirmed**, section 6.1 |
+| `b9` | `0x29` | 584 | Screen Key | screen_keys | **confirmed**, section 6.2 |
+| `b4` | `0x31` | 688 | Game Mode Directional Input | game_mode_directional_input | observed (sub-index byte `00`) |
+| `b5` | `0x31` | 688 | Easy-Shift Directional Input | easy_shift_directional_input | observed (sub-index byte `01`) |
+| `b6` | `0x32` | 176 | Game Mode Directional Input Actuation Point | game_mode_directional_actuation | observed (sub `00`) |
+| `b7` | `0x32` | 176 | Easy-Shift Directional Input Actuation Point | easy_shift_directional_actuation | observed (sub `01`) |
 
 Global reports. Read `0x09` first: a cold GET of other reports can stall (EPIPE).
 
-| Report | Size | Status |
-|---|---|---|
-| `0x16` | 104 | **decoded**: five profile names, 20-byte slots from offset 2, NUL-terminated. Needs `SET 05 [05 00 ba 00]` first, otherwise the keyboard stalls the request |
-| `0x09` | 13 | observed: status, read first by Swarm II, e.g. `09 0d 8d 64 64 00 ff 03 01 00 0f 00 00` |
-| `0x06` | 4 | observed: e.g. `06 04 00 05` |
-| `0x0d` | 20 | observed |
-| `0x24` | 16 | observed |
+| Report | Size | Swarm II name | Layout |
+|---|---|---|---|
+| `0x16` | 104 | Profile Name | **decoded**: five names, 20-byte slots from offset 2, NUL-terminated. Read after `SET 05 [05 00 ba 00]`. Swarm II also writes it ("Write profile name") |
+| `0x0d` | 20 | Misc | observed |
+| `0x24` | 16 | Overall Actuation Point | observed: e.g. `24 10 0c 0c 0c 0c 0c ...` (one value per profile?) |
+| `0x09` | 13 | status | observed: read first by Swarm II, e.g. `09 0d 8d 64 64 00 ff 03 01 00 0f 00 00` |
+| `0x06` | 4 | ? | observed: e.g. `06 04 00 05` |
 
-Swarm II also writes these at session start (meaning unknown):
-`SET 0x0e: 0e 05 01 00 00` and `SET 0xa5: a5 f2 00 00`.
+Other reports the KB7 module builds (sizes from its code; contents not studied yet):
+
+| Report | Size | Use |
+|---|---|---|
+| `0x0e` | 5 | sent at session start: `0e 05 01 00 00` |
+| `0xa5` | 4 | sent at session start: `a5 f2 00 00` |
+| `0x28` | 308 | live volume-mixer entry (section 6.4) |
+| `0x2a` | 17 | unknown |
+| `0x2e` | 1044 | macro data, read per macro key |
+| `0x35` | 12 | screen cell mode (section 6.3) |
+| `0x36` | 8 | one-byte setting command, `36 08 <value> ...` |
+| `0x37` | 264 | unknown |
+| `0x38` | 520 | unknown |
+
+Swarm II's default-setting list also mentions analog curve, angle snapping, SOCD and
+"directional input" (DI) data, which live in the blocks above.
 
 ## 6. Touchscreen
 

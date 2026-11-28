@@ -34,39 +34,52 @@ class Block:
     confirmed: bool = False  # meaning verified on real hardware
 
 
-# Per-profile blocks, in the order Swarm II reads them.
+# Per-profile blocks, in the order Swarm II reads them. Names come from Swarm II's
+# own log messages and default-setting names ("Try to read profile %1 ... setting").
+# `confirmed` means the field layout has been verified on hardware, not just the name.
 BLOCKS: dict[int, Block] = {b.code: b for b in [
-    Block(0xA0, 0x20, 92,  "key_order"),
-    Block(0xA2, 0x22, 348, "keymap_22"),
-    Block(0xA3, 0x23, 348, "keymap_23"),
-    Block(0xA1, 0x21, 348, "keymap_21"),
-    Block(0xA5, 0x26, 176, "unknown_26"),
-    Block(0xA6, 0x27, 176, "unknown_27"),
-    Block(0xB3, 0x30, 180, "led_index"),
-    Block(0xAB, 0x2B, 92,  "unknown_2b"),
-    Block(0xAC, 0x2C, 92,  "unknown_2c"),
-    Block(0xA8, 0x2D, 16,  "unknown_2d"),
-    Block(0xB0, 0x11, 348, "unknown_11"),
-    Block(0xAF, 0x17, 44,  "unknown_17"),
+    Block(0xA0, 0x20, 92,  "primary_layer"),
+    Block(0xA2, 0x22, 348, "game_mode_layer"),
+    Block(0xA3, 0x23, 348, "easy_shift_layer"),
+    Block(0xA1, 0x21, 348, "fn_layer"),
+    Block(0xA5, 0x26, 176, "game_mode_actuation"),
+    Block(0xA6, 0x27, 176, "easy_shift_actuation"),
+    Block(0xB3, 0x30, 180, "reactap"),
+    Block(0xAB, 0x2B, 92,  "game_mode_hall_effect"),
+    Block(0xAC, 0x2C, 92,  "easy_shift_hall_effect"),
+    Block(0xA8, 0x2D, 16,  "multi_input_actuation"),
+    Block(0xB0, 0x11, 348, "backlight"),
+    Block(0xAF, 0x17, 44,  "wheel_button"),
     Block(0xB8, 0x25, 164, "screen_layout", confirmed=True),
     Block(0xB9, 0x29, 584, "screen_keys", confirmed=True),
-    Block(0xB4, 0x31, 688, "unknown_31", sub=0),
-    Block(0xB5, 0x31, 688, "unknown_31", sub=1),
-    Block(0xB6, 0x32, 176, "unknown_32", sub=0),
-    Block(0xB7, 0x32, 176, "unknown_32", sub=1),
+    Block(0xB4, 0x31, 688, "game_mode_directional_input", sub=0),
+    Block(0xB5, 0x31, 688, "easy_shift_directional_input", sub=1),
+    Block(0xB6, 0x32, 176, "game_mode_directional_actuation", sub=0),
+    Block(0xB7, 0x32, 176, "easy_shift_directional_actuation", sub=1),
 ]}
 
-BLOCK_BY_NAME: dict[str, Block] = {}
-for _b in BLOCKS.values():
-    BLOCK_BY_NAME.setdefault(_b.name if _b.sub is None else f"{_b.name}_{_b.sub}", _b)
+BLOCK_BY_NAME: dict[str, Block] = {b.name: b for b in BLOCKS.values()}
 
 # Device-wide reports, in a safe read order (0x09 first, as Swarm II does).
 GLOBALS: dict[int, tuple[int, str]] = {
-    0x09: (13, "status_09"),
+    0x09: (13, "status"),
     0x06: (4, "unknown_06"),
-    0x0D: (20, "unknown_0d"),
-    0x24: (16, "unknown_24"),
+    0x0D: (20, "misc"),
+    0x24: (16, "overall_actuation"),
     0x16: (104, "profile_names"),
+}
+
+# Reports Swarm II knows about that this driver does not read yet (id: size, name).
+# Found in COMMAND_KB7's setting code; meaning from its default-setting names.
+KNOWN_UNREAD: dict[int, tuple[int, str]] = {
+    0x0E: (5, "session / mode command"),
+    0x28: (308, "live volume-mixer entry"),
+    0x2A: (17, "unknown (default with profile names / analog curve)"),
+    0x2E: (1044, "macro data (per macro key)"),
+    0x35: (12, "screen cell mode"),
+    0x36: (8, "one-byte setting command"),
+    0x37: (264, "unknown"),
+    0x38: (520, "unknown"),
 }
 
 # Globals that the keyboard only returns after a select (it stalls otherwise).
