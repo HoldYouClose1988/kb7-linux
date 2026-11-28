@@ -227,6 +227,8 @@ class MixerEvents(unittest.TestCase):
         from kb7.events import decode
         e = decode(bytes.fromhex("330000060000033c00000000"))
         self.assertEqual((e.kind, e.row, e.volume), ("mixer", 0, 0x3C))
+        a = decode(bytes.fromhex("330003070002033700000000"))
+        self.assertEqual((a.kind, a.row, a.volume), ("mixer", 2, 0x37))
         t = decode(bytes.fromhex("3301090900000100000000"))
         self.assertEqual((t.kind, t.cell, t.is_down), ("tile", 9, False))
 

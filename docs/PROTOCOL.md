@@ -214,9 +214,9 @@ Swarm II keeps the screen's volume mixer current with feature report `0x28`
 `03 00 31 00 ...`.
 
 Moving a slider in the keyboard's mixer sends input report
-`33 00 <row> 06 00 00 03 <volume 0-100> 00 00 00 00` on the control interface,
-continuously while dragging (row = entry index in the last 0x28 report, 0 =
-SystemVolume). The PC sets the volume and later sends an updated 0x28.
+`33 00 00 06 00 00 03 <volume 0-100> ...` (master) or
+`33 00 03 07 00 <row> 03 <volume> ...` (app; row = entry index in the last 0x28
+report, so 1, 2, ...) on the control interface, continuously while dragging. The PC sets the volume and later sends an updated 0x28.
 
 ### 6.5 Live widgets (confirmed, tested from Linux)
 

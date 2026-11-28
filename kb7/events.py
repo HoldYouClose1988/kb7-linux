@@ -17,9 +17,10 @@ Report ids (firmware 1.41):
   0x33  touchscreen controls, 12 bytes:
         33 01 <cell> <cell> 00 00 01 <pressed> ...   tile tap (remapped and app tiles;
               app tiles only send the release)
-        33 00 <row> 06 00 00 03 <volume> ...        volume mixer slider: row = entry
-              index of the last 0x28 report (0 = SystemVolume), volume 0-100,
-              sent continuously while dragging
+        33 00 00 06 00 00    03 <volume> ...        volume mixer: master slider
+        33 00 03 07 00 <row> 03 <volume> ...        volume mixer: app slider; row = entry
+              index of the last 0x28 report (1, 2, ...); volume 0-100, sent
+              continuously while dragging
 """
 from __future__ import annotations
 
@@ -88,7 +89,7 @@ def decode(report: bytes) -> Event:
                   for bit in range(8) if report[i] >> bit & 1]
         return Event(rid, "keys", report, modifiers=mods, usages=usages)
     if rid == 0x33 and len(report) >= 8 and report[1] == 0x00:
-        return Event(rid, "mixer", report, row=report[2], volume=report[7])
+        return Event(rid, "mixer", report, row=report[5], volume=report[7])
     if rid == 0x33 and len(report) >= 8:
         return Event(rid, "tile", report, cell=report[2], is_down=bool(report[7]))
     return Event(rid, "unknown", report)
