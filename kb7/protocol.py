@@ -60,13 +60,18 @@ BLOCK_BY_NAME: dict[str, Block] = {}
 for _b in BLOCKS.values():
     BLOCK_BY_NAME.setdefault(_b.name if _b.sub is None else f"{_b.name}_{_b.sub}", _b)
 
-# Device-wide reports read without a block select.
+# Device-wide reports, in a safe read order (0x09 first, as Swarm II does).
 GLOBALS: dict[int, tuple[int, str]] = {
-    0x06: (4, "unknown_06"),
     0x09: (13, "status_09"),
+    0x06: (4, "unknown_06"),
     0x0D: (20, "unknown_0d"),
-    0x16: (104, "profile_names"),
     0x24: (16, "unknown_24"),
+    0x16: (104, "profile_names"),
+}
+
+# Globals that the keyboard only returns after a select (it stalls otherwise).
+GLOBAL_SELECT: dict[int, int] = {
+    0x16: 0xBA,   # SET 05 [05 00 ba 00] before GET 0x16
 }
 
 PROFILES = range(5)

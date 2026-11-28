@@ -90,11 +90,11 @@ Per-profile blocks, in the order Swarm II reads them. Sizes include id and check
 | `b4`/`b5` | `0x31` | 688 | unknown_31 (sub 0/1) | observed: 8-byte entries starting with a HID usage |
 | `b6`/`b7` | `0x32` | 176 | unknown_32 (sub 0/1) | observed: repeating `0c 05` pairs (actuation / rapid-trigger depths?) |
 
-Global reports (read with GET_FEATURE directly, no select):
+Global reports. Read `0x09` first: a cold GET of other reports can stall (EPIPE).
 
 | Report | Size | Status |
 |---|---|---|
-| `0x16` | 104 | **decoded**: five profile names, 20-byte slots from offset 2, NUL-terminated |
+| `0x16` | 104 | **decoded**: five profile names, 20-byte slots from offset 2, NUL-terminated. Needs `SET 05 [05 00 ba 00]` first, otherwise the keyboard stalls the request |
 | `0x09` | 13 | observed: status, read first by Swarm II, e.g. `09 0d 8d 64 64 00 ff 03 01 00 0f 00 00` |
 | `0x06` | 4 | observed: e.g. `06 04 00 05` |
 | `0x0d` | 20 | observed |

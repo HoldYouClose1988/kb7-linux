@@ -8,8 +8,8 @@ from . import events as _events
 from .errors import NotReady, ProtocolError
 from .live import encode_mixer_entry
 from .profiles import decode_profile_names
-from .protocol import (BLOCK_BY_NAME, BLOCKS, GLOBALS, PROFILES, SELECT_ID, Block,
-                       check, locate_report)
+from .protocol import (BLOCK_BY_NAME, BLOCKS, GLOBAL_SELECT, GLOBALS, PROFILES,
+                       SELECT_ID, Block, check, locate_report)
 from .screen import ScreenKeys, ScreenLayout
 from .transport import open_control
 
@@ -52,7 +52,14 @@ class KB7:
 
     def read_global(self, report_id: int) -> bytes:
         size, _ = GLOBALS[report_id]
+        if report_id in GLOBAL_SELECT:
+            self._select(0, GLOBAL_SELECT[report_id])
         return self.t.get_feature(report_id, size)
+
+    def _select(self, profile: int, code: int) -> None:
+        self.t.set_feature(bytes([SELECT_ID, profile, code, 0x00]))
+        time.sleep(self.SELECT_DELAY)
+        self._wait_ready()
 
     def _wait_ready(self) -> None:
         deadline = time.monotonic() + self.READY_TIMEOUT
@@ -67,9 +74,7 @@ class KB7:
         if profile not in PROFILES:
             raise ValueError("profile must be 0-4")
         b = _block(block)
-        self.t.set_feature(bytes([SELECT_ID, profile, b.code, 0x00]))
-        time.sleep(self.SELECT_DELAY)
-        self._wait_ready()
+        self._select(profile, b.code)
         return check(self.t.get_feature(b.report_id, b.size), b.report_id, b.size)
 
     def write(self, report: bytes, verify: bool = True) -> None:
@@ -95,7 +100,10 @@ class KB7:
         """Read every known block of every profile. Returns {key: hex}."""
         out: dict[str, str] = {}
         for rid in GLOBALS:
-            out[f"global_{rid:02x}"] = self.read_global(rid).hex()
+            try:
+                out[f"global_{rid:02x}"] = self.read_global(rid).hex()
+            except OSError as e:          # the keyboard stalls reports it won't return
+                out[f"global_{rid:02x}"] = f"error: {e.strerror}"
         for p in PROFILES:
             for code in BLOCKS:
                 out[f"p{p}_{code:02x}"] = self.read_block(p, code).hex()
