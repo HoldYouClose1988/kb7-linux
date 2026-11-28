@@ -21,9 +21,10 @@ AI assistant at [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTO
 | Profile names | read |
 | Dial, media keys, tile presses, touch, vendor events | decoded |
 | Live data on the screen (volume mixer entry) | experimental |
-| Remap physical keys (Primary layer) | working, matches Swarm II's writes |
-| Per-key and overall actuation, rapid trigger, dynamic input | working, matches Swarm II's writes |
-| Dial actions, profile names, volume mixer data | working, matches Swarm II's writes |
+| Remap physical keys (Primary layer) | working, tested |
+| Per-key and overall actuation, rapid trigger | working, tested |
+| Dynamic input pairing | matches Swarm II's writes, not yet tested from Linux |
+| Dial actions (onboard or as raw PC events), profile names, volume mixer data | working, tested |
 | Display brightness / timeout | raw access, meaning partly decoded |
 | Per-LED RGB lighting | working, tested (one frame sticks) |
 | Onboard lighting modes (0x11) | partly decoded |

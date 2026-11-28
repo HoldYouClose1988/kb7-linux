@@ -271,14 +271,14 @@ The Game Mode, Easy-Shift and FN1 layers (0x22, 0x23, 0x21) hold 85 4-byte entri
 from offset 6, `[?][?][usage][kind]`, kind `0c` = key, `07` = macro, `08` seen on Fn.
 Not exercised yet.
 
-### 7.2 Per-key actuation, reports 0x26 / 0x27 (confirmed)
+### 7.2 Per-key actuation, reports 0x26 / 0x27 (confirmed, tested from Linux)
 
 `26 b0 <profile> 00`, then two bytes per key at `4 + 2 * index`, `ff ff` = use the
 profile's overall value (0x24). Setting W in Swarm II wrote `0d 0d` at 0x7e (W = 61).
 The overall value is per profile in report 0x24 at `2 + profile` (factory `0c`;
 setting it in Swarm II wrote `10`). Units are probably 0.1 mm (factory 1.2 mm).
 
-### 7.3 Per-key Hall-effect mode, reports 0x2b / 0x2c (confirmed)
+### 7.3 Per-key Hall-effect mode, reports 0x2b / 0x2c (confirmed, tested from Linux)
 
 `2b 5c <profile> 00 00`, then one byte per key at `5 + index`: `00` normal,
 `01` rapid trigger (set for W), `05` dynamic input (set for E).
