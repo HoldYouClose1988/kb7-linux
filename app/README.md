@@ -11,16 +11,11 @@ git clone https://github.com/HoldYouClose1988/kb7-linux
 cd kb7-linux && ./install.sh
 ```
 
-Or download `kb7-linux-<version>.tar.gz` from the
-[Releases](https://github.com/HoldYouClose1988/kb7-linux/releases) page, extract it
-and run `./install.sh` inside.
-
 The installer:
 - installs missing packages with apt (python3-gi, GTK 3, python3-pil)
 - installs into `~/.local`: a **KB7 Keyboard** menu entry and the `kb7-app`, `kb7d`
   and `kb7ctl` commands. They run the driver straight from your checkout, so
   `git pull` updates the driver; run `./install.sh` again to update the app itself.
-  (From a release tarball, extract the new one and run its `./install.sh`.)
 - adds the udev rule so you don't need root (asks for sudo once)
 - sets up the service as a systemd user unit, starts it, and starts it at login
 

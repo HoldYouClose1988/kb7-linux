@@ -91,9 +91,7 @@ sudo udevadm control --reload && sudo udevadm trigger
 ```
 
 Or install the app, which sets up the driver, the udev rule, `kb7ctl`, a menu entry
-and the background service in one go (see [`app/README.md`](app/README.md)).
-From a clone, or from the `kb7-linux-<version>.tar.gz` on the
-[Releases](https://github.com/HoldYouClose1988/kb7-linux/releases) page:
+and the background service in one go (see [`app/README.md`](app/README.md)):
 
 ```bash
 cd kb7-linux && ./install.sh
