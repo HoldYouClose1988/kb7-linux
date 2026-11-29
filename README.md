@@ -17,6 +17,40 @@ Windows. Two parts:
 > This project contains no Turtle Beach software, firmware or artwork, and it
 > never flashes firmware. Use Swarm II for firmware updates.
 
+## Features
+
+**Keys**
+- Remap any key on all four layers (primary, FN, Game Mode, Easy-Shift), or disable it
+- Per-key and overall actuation points, rapid trigger
+- Dial: keep it as volume, or run your own commands on turns
+
+**Touchscreen**
+- **Command tiles**: tap a tile to run any shell command (lock the screen, open
+  btop, start a VM, run a script…)
+- Key tiles: any key, with your own label (F13–F24 for hotkeys, modifiers, …)
+- Live widgets fed from Linux: CPU / RAM / GPU usage, CPU and GPU temperature,
+  mic mute state, or any number a shell command prints; optional colour change
+  above a limit
+- App tiles (Steam, CS2, OBS, Streamlabs, Discord) that you can drive yourself
+- Volume mixer: shows the PC's master volume and every playing app; the
+  keyboard's sliders set the volumes, and PC changes show up on the keyboard
+- Mic mute tile that toggles and shows the PC microphone
+- Arrange tiles by drag and drop, delete them, restore built-in tiles
+- Custom background picture, screen brightness and timeout
+
+**Lighting**
+- Onboard effects (9 effects, speed, brightness) stored on the keyboard
+- Per-key colours: pick keys, the light bar and the top buttons, paint them,
+  save to the keyboard or stream them live
+- Live effects streamed from Linux (solid, breathing, rainbow, colour cycle)
+
+**Everything else**
+- 5 profiles: rename, back up to a file, restore, factory reset
+- Input events: dial turns, tile taps, mixer sliders, per-key presses
+- GTK settings window and a background service that reconnects by itself,
+  with a one-command installer (udev rule, menu entry, systemd user service)
+- A documented protocol and Python API to build your own tools
+
 ## Status (keyboard firmware 1.41)
 
 | Feature | State |
