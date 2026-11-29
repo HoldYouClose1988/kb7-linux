@@ -11,7 +11,7 @@ Windows. Two parts:
   [`docs/API.md`](docs/API.md) and [`docs/PROTOCOL.md`](docs/PROTOCOL.md).
 - **The app** ([`app/`](app/README.md)): a GTK settings window and a background
   service built on the driver, a Linux stand-in for Swarm II. Install with
-  `cd app && ./install.sh`.
+  `./install.sh`.
 
 > Not affiliated with or endorsed by Turtle Beach. Use at your own risk.
 > This project contains no Turtle Beach software, firmware or artwork, and it
@@ -91,10 +91,12 @@ sudo udevadm control --reload && sudo udevadm trigger
 ```
 
 Or install the app, which sets up the driver, the udev rule, `kb7ctl`, a menu entry
-and the background service in one go (see [`app/README.md`](app/README.md)):
+and the background service in one go (see [`app/README.md`](app/README.md)).
+From a clone, or from the `kb7-linux-<version>.tar.gz` on the
+[Releases](https://github.com/HoldYouClose1988/kb7-linux/releases) page:
 
 ```bash
-cd kb7-linux/app && ./install.sh
+cd kb7-linux && ./install.sh
 ```
 
 ## Quick start
