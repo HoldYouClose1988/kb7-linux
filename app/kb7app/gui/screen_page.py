@@ -23,7 +23,36 @@ STATUS_TILES = {"obs_stream", "obs_record", "obs_pause_record", "obs_studio_mode
 GROUP_NAMES = {"cs2": "CS2", "obs": "OBS", "pc": "PC", "functions": "PC function"}
 
 
-def cell_text(cell: Cell, key, cfg, i: int) -> str:
+# What a fed tile measures, with its unit (format: name, unit)
+SOURCE_LABELS = {
+    "cpu": ("CPU", "%"), "ram": ("RAM", "%"), "gpu": ("GPU", "%"),
+    "cpu_temp": ("CPU", "°C"), "gpu_temp": ("GPU", "°C"),
+    "mic_muted": ("Mic muted", ""), "mic_live": ("Mic on", ""), "command": ("Command", ""),
+}
+
+
+def live_values() -> dict:
+    """Latest values the service sent, if it is running."""
+    import json
+    import time
+    from ..service import STATUS_FILE
+    try:
+        st = json.loads(STATUS_FILE.read_text())
+    except (OSError, ValueError):
+        return {}
+    return st.get("values") or {} if time.time() - st.get("time", 0) < 30 else {}
+
+
+def feed_text(spec: dict, value) -> str:
+    name, unit = SOURCE_LABELS.get(spec.get("source", ""), (spec.get("source", "?"), ""))
+    if value is None:
+        return f"📈 {name}{' ' + unit if unit else ''}"
+    if spec.get("source") in ("mic_muted", "mic_live"):
+        return f"📈 {name}: {'yes' if value else 'no'}"
+    return f"📈 {name} {value}{unit}"
+
+
+def cell_text(cell: Cell, key, cfg, i: int, values: dict | None = None) -> str:
     s = str(i)
     if cell.type == 0:
         txt = "<i>empty</i>"
@@ -48,7 +77,7 @@ def cell_text(cell: Cell, key, cfg, i: int) -> str:
             txt += f" ({t.size})"
     extra = []
     if s in cfg["widgets"]:
-        extra.append("📈 " + cfg["widgets"][s].get("source", ""))
+        extra.append(feed_text(cfg["widgets"][s], (values or {}).get(s)))
     if s in cfg["tile_actions"]:
         extra.append("▶ command")
     if extra:
@@ -150,6 +179,7 @@ class ScreenPage(Gtk.Box):
         hb.pack_end(rb, False, False, 0)
         box.pack_start(hb, False, False, 0)
         self.pack_start(scrolled(box), True, True, 0)
+        GLib.timeout_add_seconds(3, self._tick)
 
     # ---- load / draw -------------------------------------------------------
     def load(self):
@@ -167,12 +197,18 @@ class ScreenPage(Gtk.Box):
         if not self.layout:
             return
         cfg = config.load()
+        values = live_values()
         for i, b in enumerate(self.cell_buttons):
             if i >= len(self.layout.cells):
                 b.set_sensitive(False)
                 continue
             key = self.keys.entries[i] if i < len(self.keys.entries) else None
-            b.get_child().set_markup(cell_text(self.layout.cells[i], key, cfg, i))
+            b.get_child().set_markup(cell_text(self.layout.cells[i], key, cfg, i, values))
+
+    def _tick(self):
+        if self.get_mapped() and self.layout:
+            self.redraw()          # refresh the live values shown under fed tiles
+        return True
 
     def _mixer_toggled(self, *_):
         cfg = config.load()

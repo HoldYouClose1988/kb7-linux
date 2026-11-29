@@ -34,7 +34,13 @@ CSS = b"""
 """
 
 
+CLEAR_NAMES = {"cpu": "CPU usage %", "gpu": "GPU usage %", "ram": "RAM usage %",
+               "cpu_temp": "CPU temp °C", "gpu_temp": "GPU temp °C"}
+
+
 def tile_title(t) -> str:
+    if t.name in CLEAR_NAMES:
+        return CLEAR_NAMES[t.name]
     label = t.label.replace("Discord ", "") if t.group == "discord" else t.label
     return PREFIX.get(t.group, "") + label
 
