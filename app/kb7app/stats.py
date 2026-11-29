@@ -8,8 +8,8 @@ import subprocess
 SOURCES = {
     "cpu": "CPU usage %",
     "ram": "RAM usage %",
-    "cpu_temp": "CPU temperature °C",
-    "gpu_temp": "GPU temperature °C",
+    "cpu_temp": "CPU temperature °C (smoothed, like btop)",
+    "gpu_temp": "GPU temperature °C (smoothed)",
     "gpu": "GPU usage %",
     "mic_muted": "Microphone muted (1 = muted)",
     "mic_live": "Microphone on (1 = not muted)",
@@ -43,7 +43,8 @@ class Stats:
 
     # ---- temperatures ------------------------------------------------------
     @staticmethod
-    def _hwmon(names: tuple[str, ...], labels: tuple[str, ...]) -> int:
+    def _sensor_temps(names: tuple[str, ...]) -> dict[str, float]:
+        """{label: degrees} for the first hwmon device whose name is in `names`."""
         for hw in sorted(glob.glob("/sys/class/hwmon/hwmon*")):
             try:
                 with open(f"{hw}/name") as f:
@@ -51,32 +52,50 @@ class Stats:
                         continue
             except OSError:
                 continue
-            inputs = sorted(glob.glob(f"{hw}/temp*_input"))
-            best = None
-            for inp in inputs:
-                label = ""
+            out = {}
+            for inp in sorted(glob.glob(f"{hw}/temp*_input")):
                 try:
                     with open(inp.replace("_input", "_label")) as f:
                         label = f.read().strip()
                 except OSError:
+                    label = inp.rsplit("/", 1)[-1].replace("_input", "")
+                try:
+                    with open(inp) as f:
+                        out[label] = int(f.read()) / 1000
+                except (OSError, ValueError):
                     pass
-                if best is None or label in labels:
-                    best = inp
-                    if label in labels:
-                        break
-            if best:
-                with open(best) as f:
-                    return round(int(f.read()) / 1000)
-        return 0
+            if out:
+                return out
+        return {}
+
+    def _smooth(self, key: str, value: float) -> int:
+        """Exponential smoothing (like monitoring tools show), so spikes don't flicker."""
+        prev = getattr(self, "_ema", {}).get(key)
+        self._ema = getattr(self, "_ema", {})
+        v = value if prev is None else prev + 0.3 * (value - prev)
+        self._ema[key] = v
+        return round(v)
 
     def cpu_temp(self) -> int:
-        return self._hwmon(("k10temp", "coretemp", "zenpower", "cpu_thermal"), ("Tctl", "Tdie", "Package id 0"))
+        """Die temperature, smoothed. On AMD this averages the Tccd sensors (what btop and
+        most tools show); Tctl is a control value that spikes and on some chips is offset."""
+        t = self._sensor_temps(("k10temp", "zenpower", "coretemp", "cpu_thermal"))
+        if not t:
+            return 0
+        ccd = [v for k, v in t.items() if k.startswith("Tccd")]
+        if ccd:
+            raw = sum(ccd) / len(ccd)
+        else:
+            raw = next((t[k] for k in ("Tdie", "Package id 0", "Tctl") if k in t), next(iter(t.values())))
+        return self._smooth("cpu_temp", raw)
 
     def gpu_temp(self) -> int:
-        t = self._hwmon(("amdgpu", "nouveau", "radeon", "i915", "xe"), ("edge", "junction"))
+        t = self._sensor_temps(("amdgpu", "nouveau", "radeon", "i915", "xe"))
         if t:
-            return t
-        return _nvidia("temperature.gpu")
+            raw = next((t[k] for k in ("edge", "junction") if k in t), next(iter(t.values())))
+            return self._smooth("gpu_temp", raw)
+        v = _nvidia("temperature.gpu")
+        return self._smooth("gpu_temp", v) if v else 0
 
     @staticmethod
     def gpu() -> int:
