@@ -53,9 +53,17 @@ elif [ -z "$DRIVER" ] && [ -f "$HOME/kb7-linux/kb7/__init__.py" ]; then
   DRIVER="$HOME/kb7-linux"
 fi
 mkdir -p "$APP_DIR"
-if [ -n "$DRIVER" ]; then
+if [ -n "$DRIVER" ] && [ ! -d "$DRIVER/.git" ]; then
+  # a release download, not a git clone: keep our own copy so the folder can be deleted
   [ -f "$DRIVER/kb7/__init__.py" ] || { echo "no kb7 driver in $DRIVER"; exit 1; }
-  say "Using the driver in $DRIVER (a git pull there updates the app too)"
+  say "Installing the driver from $DRIVER"
+  rm -rf "$APP_DIR/driver"
+  mkdir -p "$APP_DIR/driver"
+  cp -r "$DRIVER/kb7" "$APP_DIR/driver/"
+  DRIVER="$APP_DIR/driver"
+elif [ -n "$DRIVER" ]; then
+  [ -f "$DRIVER/kb7/__init__.py" ] || { echo "no kb7 driver in $DRIVER"; exit 1; }
+  say "Using the driver in $DRIVER (a git pull there updates the driver)"
   rm -rf "$APP_DIR/driver"
 elif [ -d "$HERE/driver/kb7" ]; then
   say "Using the bundled driver copy"
