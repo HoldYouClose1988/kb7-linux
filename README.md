@@ -26,7 +26,7 @@ Windows. Two parts:
 
 **Touchscreen**
 - **Command tiles**: tap a tile to run any shell command (lock the screen, open
-  btop, start a VM, run a script…)
+  btop, open an app, run a script…)
 - Key tiles: any key, with your own label (F13–F24 for hotkeys, modifiers, …)
 - Live widgets fed from Linux: CPU / RAM / GPU usage, CPU and GPU temperature,
   mic mute state, or any number a shell command prints; optional colour change
